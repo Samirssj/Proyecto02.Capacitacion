@@ -1,0 +1,35 @@
+# Unidad systemd para el backend Spring Boot de Capacitacion Institucional
+# Ubicacion en Ubuntu: /etc/systemd/system/capacitacion-backend.service
+# Permisos recomendados:
+#   sudo chmod 644 /etc/systemd/system/capacitacion-backend.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now capacitacion-backend.service
+
+[Unit]
+Description=Capacitacion Institucional Backend (Spring Boot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=capacitacion
+Group=capacitacion
+WorkingDirectory=/opt/capacitacion
+EnvironmentFile=/etc/capacitacion/backend.env
+ExecStart=/usr/bin/java -Xms256m -Xmx512m -Djava.security.egd=file:/dev/./urandom -jar /opt/capacitacion/current/backend.jar --spring.profiles.active=prod
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+
+# Endurecimiento systemd
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/etc/capacitacion /opt/capacitacion
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=capacitacion-backend
+
+[Install]
+WantedBy=multi-user.target

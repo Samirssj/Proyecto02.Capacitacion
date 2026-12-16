@@ -1,79 +1,49 @@
-# Plan de Despliegue en Producción — Plataforma Capacitación
+# Plan de Despliegue en Producción — Hostinger VPS (Ubuntu + Nginx)
 
-> **Estado:** Plan técnico listo para ejecución cuando el propietario autorice contratar o provisionar los servicios. No se han publicado servicios ni modificado credenciales de producción.
+> **Estado:** Configuración preparada y lista para ejecución manual por el propietario. No se ha realizado conexión SSH ni despliegue automático sobre el VPS, y no se ha tocado `openlms.tech`.
 
 ---
 
-## 1. Arquitectura de despliegue recomendada
+## 1. Arquitectura de producción
 
 ```mermaid
 flowchart LR
     User(["Navegador Web\n(Escritorio / Móvil)"])
-    Vercel["Frontend SPA (Vercel)\nhttps://capacitacion.tu-dominio.edu.pe\nRewrite /api/* -> Backend"]
-    Backend["Backend Spring Boot 4.2 (Java 17)\nRender / Railway / Fly.io\nbackend-1.0.0.jar (HTTPS)"]
-    TiDB[("TiDB Cloud Serverless\ncapacitacion_db\nTLS VERIFY_IDENTITY + PKCS12")]
-    Storage[("Almacenamiento Objetos\nCloudflare R2 / S3\n(Portadas futuras V3)")]
-    DNI["Proveedor DNI Autorizado\n(HTTPS Bearer · Opcional)"]
+    Nginx["Nginx (Hostinger VPS KVM 2 · Ubuntu)\nhttps://capacitacion.openlms.tech (TLS Let's Encrypt)\nEstáticos React (/var/www/capacitacion/dist)\nProxy /api/ -> 127.0.0.1:8090"]
+    Backend["Spring Boot 4.2 (systemd · perfil prod)\n127.0.0.1:8090 (solo loopback)\ncap_session + cap_xsrf (host-only)"]
+    TiDB[("TiDB Cloud Serverless\ncapacitacion_db\nTLS VERIFY_IDENTITY + tidb.p12")]
+    DNI["ApiPeruDev (HTTPS Bearer)\nOpcional · DNI_API_ENABLED"]
 
-    User -- "HTTPS (Same-Site)" --> Vercel
-    Vercel -- "Proxy /api/* o HTTPS API" --> Backend
-    Backend -- "TLS 1.3 (ISRG Root X1)" --> TiDB
-    Backend -. "HTTPS si V3" .-> Storage
-    Backend -. "HTTPS si DNI_API_ENABLED=true" .-> DNI
+    User -- "HTTPS 443" --> Nginx
+    Nginx -- "HTTP 127.0.0.1:8090 (/api/*)" --> Backend
+    Backend -- "TLS 1.3 / PKCS12" --> TiDB
+    Backend -. "HTTPS si habilitado" .-> DNI
 ```
 
 ---
 
-## 2. Frontend React en Vercel
+## 2. Aislamiento respecto a `openlms.tech`
 
-- **Raíz del proyecto:** `frontend/`
-- **Comando de build:** `npm run build` (`tsc --noEmit && vite build`)
-- **Directorio de salida:** `dist`
-- **Reescritura SPA y estrategia Same-Site para cookies (`vercel.json` propuesto):**
-  - Debido a que `Sessions.java` emite la cookie JWT con **`HttpOnly` + `SameSite=Strict`** y Spring Security protege escrituras con cookie **`XSRF-TOKEN`**, desplegar frontend y backend en dominios distintos (`app.vercel.app` vs `api.onrender.com`) bloquearía las cookies `SameSite=Strict` en navegadores modernos.
-  - **Solución recomendada (sin debilitar `SameSite=Strict`):** configurar un **rewrite en Vercel** (`/api/:path*` -> `https://<backend-host>/api/:path*`) o publicar ambos bajo el mismo dominio raíz (`capacitacion.edu.pe` y proxy `/api`), manteniendo `VITE_API_URL=/api`.
-  - Fallback SPA: todas las rutas no `/api/*` redirigen a `/index.html`.
-
----
-
-## 3. Backend Spring Boot (Java 17)
-
-- **Plataformas compatibles:** Railway, Render (Web Service Docker con `eclipse-temurin:17-jre-alpine`), Fly.io o Google Cloud Run.
-- **Artefacto:** `backend/target/backend-1.0.0.jar` (verificado con `mvn package`).
-- **Health check:** `GET /api/offerings` (`HTTP 200`).
-- **Variables de entorno obligatorias en el proveedor cloud (nunca en Git):**
-
-| Variable | Valor en producción |
-| --- | --- |
-| `DB_HOST` | `gateway01.ap-northeast-1.prod.aws.tidbcloud.com` |
-| `DB_PORT` | `4000` |
-| `DB_NAME` | `capacitacion_db` |
-| `DB_USER` | Usuario dedicado con permisos mínimos sobre `capacitacion_db` (evitar `root` en producción) |
-| `TIDB_PASSWORD` | Secreto gestionado por el vault del proveedor |
-| `TIDB_TRUSTSTORE_URL` | `file:///app/certs/tidb.p12` (montado como secreto o generado en build desde `ISRG Root X1` verificado por SHA-256) |
-| `TIDB_TRUSTSTORE_PASSWORD` | Secreto independiente del almacén PKCS12 |
-| `JWT_SECRET` | Secreto aleatorio >= 48 bytes Base64 |
-| `FRONTEND_ORIGIN` | `https://capacitacion.tu-dominio.edu.pe` (origen HTTPS exacto) |
-| `COOKIE_SECURE` | `true` (obligatorio sobre HTTPS) |
-| `DNI_API_ENABLED` | `false` (activar a `true` solo tras contratar proveedor autorizado) |
-| `DNI_API_URL` | URL HTTPS del proveedor autorizado (cuando aplique) |
-| `DNI_API_TOKEN` | Token Bearer del proveedor (en vault del proveedor) |
+- **Subdominio exclusivo:** `capacitacion.openlms.tech` con su propio virtual host en [`deploy/nginx/capacitacion.openlms.tech.conf`](../deploy/nginx/capacitacion.openlms.tech.conf).
+- **Puerto interno exclusivo:** `127.0.0.1:8090` (vinculado únicamente a loopback, no expuesto a Internet).
+- **Cookies completamente independientes:**
+  - Sesión JWT: `cap_session` (`HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api`, **sin atributo `Domain`** -> cookie host-only limitada exclusivamente a `capacitacion.openlms.tech`).
+  - Protección CSRF: `cap_xsrf` (`HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api`, host-only).
+  - HSTS sin `includeSubDomains` para no imponer directivas a otros subdominios de `openlms.tech`.
+- **Frontend sin URLs locales:** `api.ts` usa rutas relativas `/api/...` (cero `localhost:8080` en `frontend/dist/`); Nginx reenvía `/api/` a `http://127.0.0.1:8090` conservando el prefijo.
 
 ---
 
-## 4. Seguridad, CORS, CSRF, imágenes y observabilidad
+## 3. Artefactos de despliegue preparados (`deploy/`)
 
-- **TLS extremo a extremo:** HTTPS obligatorio en Vercel y en el host del backend; TLS `VERIFY_IDENTITY` + PKCS12 (`fallbackToSystemTrustStore=false`) hacia TiDB Cloud.
-- **CORS:** Restringido estrictamente a `FRONTEND_ORIGIN` con `allowCredentials=true` en `Security.java`.
-- **CSRF:** Cookie `XSRF-TOKEN` + cabecera `X-XSRF-TOKEN` activa en toda operación de escritura (`POST`/`PUT`/`DELETE`).
-- **Rate limiting:** Complementar `AuthRateLimiter` en memoria con límite perimetral en Cloudflare / Vercel Edge / Reverse Proxy (especialmente en `/api/login`, `/api/register` y `/api/participant/dni`).
-- **Persistencia de imágenes:** Las portadas actuales (`/covers/*.webp`) se sirven estáticamente desde Vercel CDN; al habilitar carga administrativa (`V3`), migrar almacenamiento a Cloudflare R2 o Amazon S3.
-- **Manejo de errores:** `server.error.include-message=never` ya activo; revisar logs estructurados de `Errors.java` sin registrar PII, tokens ni contraseñas.
+- [`deploy/nginx/capacitacion.openlms.tech.conf`](../deploy/nginx/capacitacion.openlms.tech.conf): Configuración Nginx definitiva (HTTP->HTTPS, SSL Let's Encrypt, SPA fallback, caché de `/assets/` y `/covers/`, proxy `/api/` a `127.0.0.1:8090`).
+- [`deploy/systemd/capacitacion-backend.service`](../deploy/systemd/capacitacion-backend.service): Servicio systemd endurecido con usuario sin privilegios `capacitacion` y `EnvironmentFile=/etc/capacitacion/backend.env`.
+- [`deploy/backend.env.example`](../deploy/backend.env.example): Plantilla completa de variables de entorno sin secretos.
+- [`deploy/README-DESPLIEGUE-VPS.md`](../deploy/README-DESPLIEGUE-VPS.md): Guía paso a paso con comandos Ubuntu (Java 17, Maven, Node 24, transferencia segura de `tidb.p12`, compilación, Certbot SSL, actualización y rollback).
+- [`backend/src/main/resources/application-prod.properties`](../backend/src/main/resources/application-prod.properties): Perfil Spring Boot `prod` (`127.0.0.1:8090`, `forward-headers-strategy=native` restringido a loopback, `COOKIE_SECURE=true`, `ddl-auto=validate`, `sql.init.mode=never`).
 
 ---
 
-## 5. Preservación del entorno local
+## 4. Entorno local preservado
 
-En desarrollo local se mantienen intactos los puertos configurados:
-- **Frontend:** `http://localhost:4444` (puerto `5173` libre).
-- **Backend:** `http://localhost:8080` con `FRONTEND_ORIGIN=http://localhost:4444` y `COOKIE_SECURE=false`.
+En desarrollo local el frontend continúa en **`http://localhost:4444`** (con proxy Vite `/api -> http://127.0.0.1:8080`) y el backend en **`http://localhost:8080`** (dejando libre el puerto `5173`).

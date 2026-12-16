@@ -73,33 +73,38 @@ mvn package -DskipTests
 # Artefacto generado: backend/target/backend-1.0.0.jar
 ```
 
-### Frontend (estático)
+### Frontend (estático para Nginx en `https://capacitacion.openlms.tech`)
 ```powershell
 Set-Location .\frontend
-$env:VITE_API_URL = "https://api.tu-dominio.edu.pe/api"
 npm.cmd test
 npm.cmd run build
-# Artefacto generado: frontend/dist/
+# Artefacto generado: frontend/dist/ (usa rutas relativas /api, sin localhost:8080)
 ```
 
-### Variables obligatorias en producción
+### Despliegue en Hostinger VPS KVM 2 (Ubuntu + Nginx + systemd)
+La configuración completa de producción (perfil Spring Boot `application-prod.properties`, unidad `systemd` en `127.0.0.1:8090`, virtual host Nginx exclusivo para `capacitacion.openlms.tech`, cookies host-only `cap_session`/`cap_xsrf` independientes de `openlms.tech`, SSL Let's Encrypt y rollback) se encuentra en:
+- [`deploy/README-DESPLIEGUE-VPS.md`](../deploy/README-DESPLIEGUE-VPS.md)
+- [`deploy/nginx/capacitacion.openlms.tech.conf`](../deploy/nginx/capacitacion.openlms.tech.conf)
+- [`deploy/systemd/capacitacion-backend.service`](../deploy/systemd/capacitacion-backend.service)
+- [`deploy/backend.env.example`](../deploy/backend.env.example)
+
+### Variables obligatorias en producción (`/etc/capacitacion/backend.env`)
+- `SPRING_PROFILES_ACTIVE=prod`, `SERVER_PORT=8090`, `SERVER_ADDRESS=127.0.0.1`
 - `DB_HOST`, `DB_PORT`, `DB_NAME=capacitacion_db`, `DB_USER`, `TIDB_PASSWORD`
-- `TIDB_TRUSTSTORE_URL`, `TIDB_TRUSTSTORE_PASSWORD`
-- `JWT_SECRET` (mínimo 32 bytes aleatorios en Base64)
-- `FRONTEND_ORIGIN` (origen HTTPS exacto del frontend, sin barra final)
-- `COOKIE_SECURE=true` (obligatorio sobre HTTPS)
-- `DNI_API_ENABLED`, `DNI_API_URL`, `DNI_API_TOKEN` (opcionales hasta contar con proveedor autorizado)
-- Configurar el servidor web estático (Nginx/Caddy/Cloudflare) con fallback SPA hacia `index.html` y límite de tasa perimetral adicional.
+- `TIDB_TRUSTSTORE_URL=file:///etc/capacitacion/certs/tidb.p12`, `TIDB_TRUSTSTORE_PASSWORD`
+- `JWT_SECRET` (mínimo 48 bytes aleatorios en Base64)
+- `FRONTEND_ORIGIN=https://capacitacion.openlms.tech`, `COOKIE_SECURE=true`
+- `DNI_API_ENABLED=false`, `DNI_API_URL=https://api.apiperu.dev/dni`, `DNI_API_TOKEN=` (activar solo con token autorizado)
 
 ---
 
 ## 6. Preparación del repositorio para GitHub
 
-El repositorio Git local está inicializado en `capacitacion/` (rama `main`) con historial limpio por fases y `.gitignore` verificado:
+El repositorio Git local está inicializado en `capacitacion/` (rama `main`) con historial limpio y `.gitignore` verificado:
 - Excluidos: `.env`, `.env.local.secrets`, `*.p12`, `*.pem`, `target/`, `node_modules/`, `dist/`, `.agent/`, `.agents/`, `.impeccable/`, `skills-lock.json`.
-- Cuando el propietario autorice publicarlo en GitHub:
+- Cuando decidas publicar manualmente en GitHub:
   ```powershell
   git status
-  git remote add origin https://github.com/<usuario>/<repositorio>.git
+  git remote add origin https://github.com/Samirssj/Proyecto02.Capacitacion.git
   git push -u origin main
   ```

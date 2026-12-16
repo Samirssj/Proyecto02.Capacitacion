@@ -1,28 +1,29 @@
 sequenceDiagram
     participant U as Participante (React)
-    participant P as Person.jsx
+    participant P as Person.jsx (Botón Consultar)
     participant API as InstitutionApi (/api/participant/dni)
     participant ID as IdentityService (RestClient)
-    participant EXT as Proveedor Autorizado (HTTPS)
+    participant EXT as ApiPeruDev (POST HTTPS)
 
-    U->>P: Ingresa 8 dígitos de DNI
-    P->>P: Valida /^\d{8}$/ y evita consultas duplicadas
+    U->>P: Ingresa 8 dígitos, autoriza consulta y pulsa Consultar
+    P->>P: Valida /^\d{8}$/, autorización y evita consultas repetidas
     alt Proveedor deshabilitado (lookup=false)
-        P-->>U: Aviso transparente: captura manual habilitada
+        P-->>U: Estado "Servicio no disponible" · Registro manual activo
     else Proveedor habilitado (lookup=true)
-        P->>API: POST /api/participant/dni + Cookie JWT + X-XSRF-TOKEN
-        API->>ID: lookup(accountId, dni)
-        ID->>ID: Valida 8 dígitos + throttling (20s/cuenta, 60 global)
-        ID->>EXT: POST HTTPS (Bearer DNI_API_TOKEN, timeout 3s/4s)
-        alt 200 OK (DNI coincidente)
-            EXT-->>ID: { dni, nombres, apellidos }
+        P->>API: POST /api/participant/dni { dni, consent: true } + cap_session + X-XSRF-TOKEN
+        API->>API: Verifica sesión, consent=true y ficha propia aún no registrada
+        API->>ID: lookup(accountId, dni, clientIp)
+        ID->>ID: Rate limit por IP (15/min) + cuenta (20s cooldown, 10/h) + global (60)
+        ID->>EXT: POST HTTPS Bearer (timeout 3s/5s)
+        alt 200 OK y success=true (DNI coincidente)
+            EXT-->>ID: { success: true, data: { numero, nombres, apellido_paterno, apellido_materno } }
             ID-->>API: Result(dni, nombres, apellidos)
             API-->>P: 200 OK
-            P-->>U: Autocompleta nombres y apellidos
-        else 404 / 429 / 502 / 503
-            EXT-->>ID: Error HTTP o timeout
-            ID-->>API: ResponseStatusException mapeada sin PII
-            API-->>P: Mensaje seguro para el usuario
-            P-->>U: Permite continuar con ingreso manual
+            P-->>U: Pide confirmación si había texto escrito y exige confirmar antes de guardar
+        else 400 / 401 / 404 / 422 / 429 / 5xx / timeout / JSON inválido
+            EXT-->>ID: Error o timeout
+            ID-->>API: Error mapeado sin token ni PII
+            API-->>P: Mensaje seguro al usuario
+            P-->>U: Permite continuar con registro manual
         end
     end

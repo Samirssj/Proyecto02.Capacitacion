@@ -23,7 +23,7 @@
 | Código | Funcionalidad | Estado |
 | --- | --- | --- |
 | **RF01** | Registro y edición de ficha de participantes (validaciones estrictas, unicidad de DNI, aislamiento por cuenta) | Implementado y verificado |
-| **RF02** | Consulta automática de DNI (`IdentityService`: `DNI_API_ENABLED`, `DNI_API_URL`, `DNI_API_TOKEN`, timeouts, throttling, manejo `404`/`429`/`502`/`503`) | Adaptador completo — Pendiente de proveedor autorizado |
+| **RF02** | Consulta asistida de DNI (`IdentityService` contrato ApiPeruDev: `DNI_API_ENABLED`, `DNI_API_URL`, `DNI_API_TOKEN`, botón `Consultar`, autorización del titular, límites por IP/cuenta, manejo `400`/`401`/`404`/`422`/`429`/`502`/`503`) | Adaptador completo (4 pruebas simuladas) — Pendiente de consulta real autorizada |
 | **RF03** | Catálogo público de cursos desde TiDB Cloud con portadas WebP, búsqueda, modalidad, vacantes y estados | Implementado y verificado |
 | **RF04** | Inscripciones con control de vacantes, unicidad, código UUID, anulación, reinscripción y bloqueo pesimista `FOR UPDATE` (concurrencia `[200, 409]` verificada en TiDB `capacitacion_test`) | Implementado y verificado |
 | **RF05** | Administración de participantes (búsqueda, filtro por curso, consulta, edición y anulación de inscripciones) | Implementado y verificado |
@@ -104,6 +104,7 @@ Set-Location ..
 | [docs/10-manual-usuario.md](docs/10-manual-usuario.md) | Manual de usuario (Participante y Administrador) |
 | [docs/11-plan-y-evidencias-pruebas.md](docs/11-plan-y-evidencias-pruebas.md) | Plan y evidencias reales de pruebas funcionales, seguridad y concurrencia |
 | [docs/12-propuesta-carga-portadas.md](docs/12-propuesta-carga-portadas.md) | Propuesta técnica para carga administrativa de portadas (`V3`) |
-| [docs/13-plan-despliegue.md](docs/13-plan-despliegue.md) | Plan de despliegue en producción (Vercel + Spring Boot + TiDB Cloud) |
+| [docs/13-plan-despliegue.md](docs/13-plan-despliegue.md) | Plan de despliegue en producción (Hostinger VPS Ubuntu + Nginx + systemd + TiDB Cloud) |
+| [deploy/README-DESPLIEGUE-VPS.md](deploy/README-DESPLIEGUE-VPS.md) | Archivos Nginx, systemd, `backend.env.example` y guía Ubuntu para `capacitacion.openlms.tech` |
 | [docs/design-system.md](docs/design-system.md) | Sistema de diseño monocromático OpenLMS + Electric Blue `#0040FF` y licencias |
 | [docs/evidencias/](docs/evidencias/) | Capturas reales de escritorio/móvil, panel administrativo y muestras `.xlsx`/`.pdf` (datos ficticios) |

@@ -1,13 +1,11 @@
 flowchart LR
     User(["Navegador Web\n(Escritorio / Móvil)"])
-    Vercel["Frontend SPA (Vercel)\nhttps://capacitacion.tu-dominio.edu.pe\nRewrite /api/* -> Backend"]
-    Backend["Backend Spring Boot 4.2 (Java 17)\nRender / Railway / Fly.io\nbackend-1.0.0.jar (HTTPS)"]
-    TiDB[("TiDB Cloud Serverless\ncapacitacion_db\nTLS VERIFY_IDENTITY + PKCS12")]
-    Storage[("Almacenamiento Objetos\nCloudflare R2 / S3\n(Portadas futuras V3)")]
-    DNI["Proveedor DNI Autorizado\n(HTTPS Bearer · Opcional)"]
+    Nginx["Nginx (Hostinger VPS KVM 2 · Ubuntu)\nhttps://capacitacion.openlms.tech (TLS Let's Encrypt)\nEstáticos React (/var/www/capacitacion/dist)\nProxy /api/ -> 127.0.0.1:8090"]
+    Backend["Spring Boot 4.2 (systemd · perfil prod)\n127.0.0.1:8090 (solo loopback)\ncap_session + cap_xsrf (host-only)"]
+    TiDB[("TiDB Cloud Serverless\ncapacitacion_db\nTLS VERIFY_IDENTITY + tidb.p12")]
+    DNI["ApiPeruDev (HTTPS Bearer)\nOpcional · DNI_API_ENABLED"]
 
-    User -- "HTTPS (Same-Site)" --> Vercel
-    Vercel -- "Proxy /api/* o HTTPS API" --> Backend
-    Backend -- "TLS 1.3 (ISRG Root X1)" --> TiDB
-    Backend -. "HTTPS si V3" .-> Storage
-    Backend -. "HTTPS si DNI_API_ENABLED=true" .-> DNI
+    User -- "HTTPS 443" --> Nginx
+    Nginx -- "HTTP 127.0.0.1:8090 (/api/*)" --> Backend
+    Backend -- "TLS 1.3 / PKCS12" --> TiDB
+    Backend -. "HTTPS si habilitado" .-> DNI
