@@ -28,6 +28,74 @@ public class InstitutionService {
 
     public List<Map<String, Object>> report() { return repo.report(); }
 
+    public List<Map<String, Object>> reportParticipantsEnrolled() {
+        return repo.reportParticipantsEnrolled();
+    }
+
+    public List<Map<String, Object>> reportParticipantsByCourse(Long courseId) {
+        return repo.reportParticipantsByCourse(courseId);
+    }
+
+    public List<Map<String, Object>> reportEnrollmentsByDate(LocalDate desde, LocalDate hasta) {
+        if (desde != null && hasta != null && hasta.isBefore(desde)) {
+            throw new ResponseStatusException(BAD_REQUEST, "La fecha final no puede ser anterior a la fecha inicial");
+        }
+        java.sql.Timestamp from = desde == null ? null : java.sql.Timestamp.from(desde.atStartOfDay(LIMA).toInstant());
+        java.sql.Timestamp toExclusive = hasta == null ? null : java.sql.Timestamp.from(hasta.plusDays(1).atStartOfDay(LIMA).toInstant());
+        return repo.reportEnrollmentsByDate(from, toExclusive);
+    }
+
+    public List<Map<String, Object>> reportTopCourses() {
+        var rows = new ArrayList<Map<String, Object>>();
+        for (var r : repo.reportCourseMetrics(false)) {
+            int capacidad = ((Number) r.get("capacidad")).intValue();
+            int inscritos = ((Number) r.get("ocupadas")).intValue();
+            int disponibles = Math.max(0, capacidad - inscritos);
+            double pct = capacidad > 0 ? Math.round((inscritos * 1000.0) / capacidad) / 10.0 : 0.0;
+            var item = new LinkedHashMap<String, Object>();
+            item.put("id", r.get("id"));
+            item.put("codigo", r.get("codigo"));
+            item.put("nombre", r.get("nombre"));
+            item.put("modalidad", r.get("modalidad"));
+            item.put("estado", r.get("estado"));
+            item.put("capacidad", capacidad);
+            item.put("inscritos", inscritos);
+            item.put("disponibles", disponibles);
+            item.put("ocupacion_pct", pct);
+            rows.add(item);
+        }
+        rows.sort(Comparator
+            .<Map<String, Object>>comparingInt(r -> ((Number) r.get("inscritos")).intValue()).reversed()
+            .thenComparing(r -> String.valueOf(r.get("codigo"))));
+        return rows;
+    }
+
+    public List<Map<String, Object>> reportAvailableSeats() {
+        var rows = new ArrayList<Map<String, Object>>();
+        for (var r : repo.reportCourseMetrics(true)) {
+            int capacidad = ((Number) r.get("capacidad")).intValue();
+            int ocupadas = ((Number) r.get("ocupadas")).intValue();
+            int disponibles = Math.max(0, capacidad - ocupadas);
+            var item = new LinkedHashMap<String, Object>();
+            item.put("id", r.get("id"));
+            item.put("codigo", r.get("codigo"));
+            item.put("nombre", r.get("nombre"));
+            item.put("modalidad", r.get("modalidad"));
+            item.put("inicio", r.get("inicio"));
+            item.put("fin", r.get("fin"));
+            item.put("horario", r.get("horario"));
+            item.put("estado", r.get("estado"));
+            item.put("capacidad", capacidad);
+            item.put("ocupadas", ocupadas);
+            item.put("disponibles", disponibles);
+            rows.add(item);
+        }
+        rows.sort(Comparator
+            .<Map<String, Object>>comparingInt(r -> ((Number) r.get("disponibles")).intValue()).reversed()
+            .thenComparing(r -> String.valueOf(r.get("inicio"))));
+        return rows;
+    }
+
     public List<Map<String, Object>> offerings(Account a) {
         boolean isAdmin = a != null && "ADMIN".equals(a.role);
         var rows = repo.listings(a == null ? -1 : a.id, isAdmin);

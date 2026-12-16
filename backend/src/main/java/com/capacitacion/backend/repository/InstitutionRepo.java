@@ -187,4 +187,80 @@ public class InstitutionRepo {
             ORDER BY c.codigo, p.apellidos, p.nombres
             """);
     }
+
+    public List<Map<String, Object>> reportParticipantsEnrolled() {
+        return db.queryForList("""
+            SELECT p.id AS participante_id, p.nombres, p.apellidos, p.correo, p.celular,
+                   p.institucion, p.profesion,
+                   COUNT(i.id) AS cursos_activos,
+                   MAX(i.fecha_inscripcion) AS ultima_inscripcion
+            FROM participante p
+            JOIN inscripcion i ON i.participante_id = p.id AND i.estado = 'ACTIVA'
+            GROUP BY p.id, p.nombres, p.apellidos, p.correo, p.celular, p.institucion, p.profesion
+            ORDER BY p.apellidos, p.nombres
+            """);
+    }
+
+    public List<Map<String, Object>> reportParticipantsByCourse(Long courseId) {
+        if (courseId == null) {
+            return db.queryForList("""
+                SELECT i.codigo_inscripcion AS codigo, c.codigo AS curso_codigo, c.nombre AS curso_nombre,
+                       p.nombres, p.apellidos, p.correo, p.institucion, p.profesion,
+                       i.estado, i.fecha_inscripcion AS fecha
+                FROM inscripcion i
+                JOIN participante p ON p.id = i.participante_id
+                JOIN curso c ON c.id = i.curso_id
+                ORDER BY c.codigo, p.apellidos, p.nombres
+                """);
+        }
+        return db.queryForList("""
+            SELECT i.codigo_inscripcion AS codigo, c.codigo AS curso_codigo, c.nombre AS curso_nombre,
+                   p.nombres, p.apellidos, p.correo, p.institucion, p.profesion,
+                   i.estado, i.fecha_inscripcion AS fecha
+            FROM inscripcion i
+            JOIN participante p ON p.id = i.participante_id
+            JOIN curso c ON c.id = i.curso_id
+            WHERE i.curso_id = ?
+            ORDER BY p.apellidos, p.nombres
+            """, courseId);
+    }
+
+    public List<Map<String, Object>> reportEnrollmentsByDate(java.sql.Timestamp from, java.sql.Timestamp toExclusive) {
+        StringBuilder sql = new StringBuilder("""
+            SELECT i.codigo_inscripcion AS codigo, c.codigo AS curso_codigo, c.nombre AS curso_nombre,
+                   p.nombres, p.apellidos, p.correo, p.institucion,
+                   i.estado, i.fecha_inscripcion AS fecha
+            FROM inscripcion i
+            JOIN participante p ON p.id = i.participante_id
+            JOIN curso c ON c.id = i.curso_id
+            WHERE 1 = 1
+            """);
+        List<Object> params = new ArrayList<>();
+        if (from != null) {
+            sql.append(" AND i.fecha_inscripcion >= ?");
+            params.add(from);
+        }
+        if (toExclusive != null) {
+            sql.append(" AND i.fecha_inscripcion < ?");
+            params.add(toExclusive);
+        }
+        sql.append(" ORDER BY i.fecha_inscripcion DESC, c.codigo, p.apellidos");
+        return db.queryForList(sql.toString(), params.toArray());
+    }
+
+    public List<Map<String, Object>> reportCourseMetrics(boolean excludeInactive) {
+        String filter = excludeInactive ? "WHERE c.estado <> 'INACTIVO'" : "";
+        return db.queryForList("""
+            SELECT c.id, c.codigo, c.nombre, c.modalidad, c.fecha_inicio AS inicio, c.fecha_fin AS fin,
+                   c.horario, c.capacidad, c.estado,
+                   COALESCE(x.ocupadas, 0) AS ocupadas
+            FROM curso c
+            LEFT JOIN (
+                SELECT curso_id, COUNT(*) AS ocupadas
+                FROM inscripcion
+                WHERE estado = 'ACTIVA'
+                GROUP BY curso_id
+            ) x ON x.curso_id = c.id
+            """ + " " + filter + " ORDER BY c.fecha_inicio, c.id");
+    }
 }

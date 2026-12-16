@@ -4,7 +4,9 @@ import com.capacitacion.backend.dto.Institution.*;
 import com.capacitacion.backend.entity.Account;
 import com.capacitacion.backend.service.*;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.util.*;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -78,5 +80,33 @@ public class InstitutionApi {
     @PutMapping("/admin/enrollments/{id}/cancel")
     void cancel(@PathVariable long id) {
         service.cancelEnrollment(id);
+    }
+
+    @GetMapping("/admin/reports/participants-enrolled")
+    List<Map<String, Object>> reportParticipantsEnrolled() {
+        return service.reportParticipantsEnrolled();
+    }
+
+    @GetMapping("/admin/reports/participants-by-course")
+    List<Map<String, Object>> reportParticipantsByCourse(@RequestParam(required = false) Long cursoId) {
+        return service.reportParticipantsByCourse(cursoId);
+    }
+
+    @GetMapping("/admin/reports/enrollments-by-date")
+    List<Map<String, Object>> reportEnrollmentsByDate(
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta
+    ) {
+        return service.reportEnrollmentsByDate(desde, hasta);
+    }
+
+    @GetMapping("/admin/reports/top-courses")
+    List<Map<String, Object>> reportTopCourses() {
+        return service.reportTopCourses();
+    }
+
+    @GetMapping("/admin/reports/available-seats")
+    List<Map<String, Object>> reportAvailableSeats() {
+        return service.reportAvailableSeats();
     }
 }
