@@ -3,75 +3,152 @@ package com.capacitacion.backend.service;
 import com.capacitacion.backend.dto.Institution.*;
 import com.capacitacion.backend.entity.Account;
 import com.capacitacion.backend.repository.InstitutionRepo;
+import java.time.*;
+import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import static org.springframework.http.HttpStatus.*;
-import java.util.*;
-import java.time.*;
 
 @Service
-@Transactional(readOnly=true)
+@Transactional(readOnly = true)
 public class InstitutionService {
+    private static final ZoneId LIMA = ZoneId.of("America/Lima");
     private final InstitutionRepo repo;
-    public InstitutionService(InstitutionRepo repo) { this.repo=repo; }
 
-    public Map<String,Object> profile(Account account) {
+    public InstitutionService(InstitutionRepo repo) { this.repo = repo; }
+
+    public Map<String, Object> profile(Account account) {
         return repo.people(account.id).stream().findFirst().orElse(Map.of());
     }
-    public List<Map<String,Object>> participants() { return repo.people(null); }
-    public List<Map<String,Object>> report() { return repo.report(); }
-    public List<Map<String,Object>> offerings(Account a) {
-        var rows=repo.listings(a==null ? -1 : a.id,a!=null && "ADMIN".equals(a.role));
-        for(var row:rows) row.put("vencido",expired(row.get("fin")));
+
+    public List<Map<String, Object>> participants(Long courseId) {
+        return courseId == null ? repo.people(null) : repo.peopleByCourse(courseId);
+    }
+
+    public List<Map<String, Object>> report() { return repo.report(); }
+
+    public List<Map<String, Object>> offerings(Account a) {
+        boolean isAdmin = a != null && "ADMIN".equals(a.role);
+        var rows = repo.listings(a == null ? -1 : a.id, isAdmin);
+        for (var row : rows) {
+            boolean vencido = expired(row.get("fin"));
+            int capacidad = ((Number) row.get("capacidad")).intValue();
+            int ocupadas = ((Number) row.get("ocupadas")).intValue();
+            row.put("vencido", vencido);
+            row.put("disponibles", Math.max(0, capacidad - ocupadas));
+        }
         return rows;
     }
+
     private boolean expired(Object date) {
-        return LocalDate.parse(date.toString()).isBefore(LocalDate.now(ZoneId.of("America/Lima")));
+        return date != null && LocalDate.parse(date.toString().substring(0, 10)).isBefore(LocalDate.now(LIMA));
     }
 
     @Transactional
-    public void register(Account account,Person person) {
-        if(account.email.length()>150) throw new ResponseStatusException(BAD_REQUEST,"Correo demasiado largo");
-        repo.insertPerson(account,person);
-    }
-
-    @Transactional
-    public void edit(long id,Person person) {
-        if(repo.editPerson(id,person)==0) throw new ResponseStatusException(NOT_FOUND);
-    }
-
-    private Map<String,Object> lock(long id) {
-        return repo.lock(id).orElseThrow(()->new ResponseStatusException(NOT_FOUND));
-    }
-
-    @Transactional
-    public void save(Long id,Offering course) {
-        if(course.fin().isBefore(course.inicio()))
-            throw new ResponseStatusException(BAD_REQUEST,"Revisa las fechas del curso");
-        if(id!=null) {
-            lock(id);
-            if(repo.seats(id).size()>course.capacidad())
-                throw new ResponseStatusException(CONFLICT,"La capacidad es menor que las inscripciones");
+    public void register(Account account, Person person) {
+        if (account.email.length() > 150) {
+            throw new ResponseStatusException(BAD_REQUEST, "Correo demasiado largo");
         }
-        repo.save(id,course);
+        repo.insertPerson(account, person);
     }
 
     @Transactional
-    public Map<String,String> enroll(long id,Account account) {
-        // Both capacity edits and reservations acquire the same course lock first.
-        var course=lock(id);
-        if(!"DISPONIBLE".equals(course.get("estado")) || expired(course.get("fecha_fin")))
-            throw new ResponseStatusException(CONFLICT,"La inscripción está cerrada");
-        var person=profile(account);
-        if(person.isEmpty()) throw new ResponseStatusException(CONFLICT,"Completa tu ficha de participante");
-        long participant=((Number)person.get("id")).longValue();
-        var seats=repo.seats(id);
-        if(seats.contains(participant)) throw new ResponseStatusException(CONFLICT,"Ya tienes una inscripción");
-        if(seats.size()>=((Number)course.get("capacidad")).intValue())
-            throw new ResponseStatusException(CONFLICT,"No quedan vacantes");
-        var code=UUID.randomUUID().toString();
-        repo.book(participant,id,code);
-        return Map.of("codigo",code);
+    public void updateOwnProfile(Account account, Person person) {
+        if (repo.updateOwnPerson(account.id, person) == 0) {
+            throw new ResponseStatusException(NOT_FOUND, "Primero debes registrar tu ficha de participante");
+        }
+    }
+
+    @Transactional
+    public void edit(long id, Person person) {
+        if (repo.editPerson(id, person) == 0) {
+            throw new ResponseStatusException(NOT_FOUND, "Participante no encontrado");
+        }
+    }
+
+    private Map<String, Object> lock(long id) {
+        return repo.lock(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Curso no encontrado"));
+    }
+
+    @Transactional
+    public void save(Long id, Offering course) {
+        if (course.fin().isBefore(course.inicio())) {
+            throw new ResponseStatusException(BAD_REQUEST, "La fecha de finalización no puede ser anterior al inicio");
+        }
+        if (id == null) {
+            if ("INACTIVO".equals(course.estado())) {
+                throw new ResponseStatusException(BAD_REQUEST, "No se puede crear un curso directamente como inactivo");
+            }
+            repo.save(null, course);
+            return;
+        }
+        var current = lock(id);
+        String currentState = String.valueOf(current.get("estado"));
+        validateStateTransition(currentState, course.estado(), course.fin());
+        if (repo.seats(id).size() > course.capacidad()) {
+            throw new ResponseStatusException(CONFLICT, "La capacidad es menor que las inscripciones activas");
+        }
+        repo.save(id, course);
+    }
+
+    private void validateStateTransition(String from, String to, LocalDate fin) {
+        if ("DISPONIBLE".equals(to) && fin.isBefore(LocalDate.now(LIMA))) {
+            throw new ResponseStatusException(BAD_REQUEST, "Un curso con fecha vencida no puede marcarse como DISPONIBLE");
+        }
+        if ("INACTIVO".equals(from) && "DISPONIBLE".equals(to)) {
+            throw new ResponseStatusException(CONFLICT, "Para reactivar un curso inactivo, pásalo primero a CERRADO");
+        }
+    }
+
+    @Transactional
+    public void deactivateOffering(long id) {
+        var current = lock(id);
+        if ("INACTIVO".equals(current.get("estado"))) {
+            throw new ResponseStatusException(CONFLICT, "El curso ya se encuentra inactivo");
+        }
+        repo.deactivateCourse(id);
+    }
+
+    @Transactional
+    public Map<String, String> enroll(long id, Account account) {
+        // Both capacity edits, cancellations, and reservations acquire the same course row lock first.
+        var course = lock(id);
+        String estado = String.valueOf(course.get("estado"));
+        if (!"DISPONIBLE".equals(estado) || expired(course.get("fecha_fin"))) {
+            throw new ResponseStatusException(CONFLICT, "La inscripción está cerrada para este curso");
+        }
+        var person = profile(account);
+        if (person.isEmpty()) {
+            throw new ResponseStatusException(CONFLICT, "Completa tu ficha de participante");
+        }
+        long participant = ((Number) person.get("id")).longValue();
+        var existing = repo.findEnrollment(participant, id);
+        if (existing.isPresent() && "ACTIVA".equals(existing.get().get("estado"))) {
+            throw new ResponseStatusException(CONFLICT, "Ya tienes una inscripción activa en este curso");
+        }
+        var seats = repo.seats(id);
+        if (seats.size() >= ((Number) course.get("capacidad")).intValue()) {
+            throw new ResponseStatusException(CONFLICT, "No quedan vacantes disponibles");
+        }
+        String code = UUID.randomUUID().toString();
+        if (existing.isPresent() && "ANULADA".equals(existing.get().get("estado"))) {
+            long enrollmentId = ((Number) existing.get().get("id")).longValue();
+            repo.reactivateBooking(enrollmentId, code);
+        } else {
+            repo.book(participant, id, code);
+        }
+        return Map.of("codigo", code);
+    }
+
+    @Transactional
+    public void cancelEnrollment(long enrollmentId) {
+        var enrollment = repo.findEnrollmentById(enrollmentId)
+            .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Inscripción no encontrada"));
+        long courseId = ((Number) enrollment.get("curso_id")).longValue();
+        lock(courseId);
+        if (!"ACTIVA".equals(enrollment.get("estado")) || repo.cancelEnrollment(enrollmentId) == 0) {
+            throw new ResponseStatusException(CONFLICT, "La inscripción ya fue anulada");
+        }
     }
 }

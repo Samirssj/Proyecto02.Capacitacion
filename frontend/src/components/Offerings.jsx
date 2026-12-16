@@ -1,5 +1,4 @@
-import React from "react";
-import { useState } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   CalendarDays,
@@ -13,16 +12,24 @@ import {
 } from "lucide-react";
 import { usePlatform } from "../contexts/Platform";
 import { api } from "../services/api";
+
 const date = (s) =>
-  new Date(s.slice(0, 10) + "T12:00:00").toLocaleDateString("es-PE", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  s
+    ? new Date(String(s).slice(0, 10) + "T12:00:00").toLocaleDateString(
+        "es-PE",
+        {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        },
+      )
+    : "—";
+
 export function Offerings({ mine = false }) {
   const { user, profile, offerings, busy, run, error, reload } = usePlatform();
-  const [search, setSearch] = useState(""),
-    [mode, setMode] = useState("");
+  const [search, setSearch] = useState("");
+  const [mode, setMode] = useState("");
+
   const list = offerings.filter(
     (c) =>
       (mine ? c.comprobante : c.estado === "DISPONIBLE") &&
@@ -32,6 +39,7 @@ export function Offerings({ mine = false }) {
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
   );
+
   if (error)
     return (
       <article role="alert">
@@ -39,6 +47,7 @@ export function Offerings({ mine = false }) {
         <button onClick={reload}>Reintentar</button>
       </article>
     );
+
   return (
     <>
       {!mine && (
@@ -74,7 +83,7 @@ export function Offerings({ mine = false }) {
       )}
       <div className="cards">
         {list.map((c) => {
-          const left = c.capacidad - c.ocupadas;
+          const left = Math.max(0, c.capacidad - c.ocupadas);
           const Icon = /seguridad/i.test(c.nombre)
             ? ShieldCheck
             : /datos/i.test(c.nombre)
@@ -82,6 +91,8 @@ export function Offerings({ mine = false }) {
               : /program/i.test(c.nombre)
                 ? CodeXml
                 : BookOpen;
+          const closedOrFinished =
+            c.vencido || c.estado === "FINALIZADO" || c.estado === "CERRADO";
           return (
             <article className="card offering" key={c.id}>
               <div className="row">
@@ -113,8 +124,14 @@ export function Offerings({ mine = false }) {
                     <summary>Inscripción confirmada</summary>
                     <p>Código de inscripción · {c.comprobante}</p>
                   </details>
-                ) : c.vencido || left <= 0 ? (
-                  <small>{c.vencido ? "Finalizado" : "Sin vacantes"}</small>
+                ) : closedOrFinished || left <= 0 ? (
+                  <small className={c.vencido || c.estado === "FINALIZADO" ? "status-finalizado" : "status-cerrado"}>
+                    {c.vencido || c.estado === "FINALIZADO"
+                      ? "Finalizado"
+                      : c.estado === "CERRADO"
+                        ? "Cerrado"
+                        : "Sin vacantes"}
+                  </small>
                 ) : !user || !profile.person.id ? (
                   <Link to={user ? "/panel/perfil" : "/registro"}>
                     {user ? "Completar ficha" : "Inscribirme"}
