@@ -1,0 +1,368 @@
+/* Floating Liquid Glass Header — estructura centrada y redondeada preservada */
+header {
+  top: 12px;
+  width: min(980px, 94%);
+  margin: 16px auto 0;
+  border-radius: 999px;
+}
+
+header nav {
+  min-height: 62px;
+  padding-inline: clamp(14px, 2.5vw, 26px) 10px;
+  flex-wrap: wrap;
+}
+
+header nav button:not(.primary) {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 8px;
+  min-width: 44px;
+  color: var(--muted);
+}
+
+header nav button:not(.primary):hover {
+  background: var(--tint);
+  border-color: var(--line);
+  color: var(--blue);
+}
+
+header nav a:not(.brand):not(.primary) {
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+header nav a:not(.brand):not(.primary):hover {
+  background: var(--tint);
+  color: var(--blue);
+}
+
+@media (max-width: 540px) {
+  header {
+    top: 8px;
+    margin-top: 10px;
+    border-radius: 28px;
+  }
+  header nav {
+    min-height: 54px;
+    gap: 6px;
+    padding-inline: 12px 8px;
+  }
+}
+
+@media (max-width: 359px) {
+  header nav .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  header .brand svg {
+    display: block;
+    width: 22px;
+  }
+}
+
+/* Superficies con formularios: mayor opacidad para máxima legibilidad */
+article:has(form) {
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+
+/* Titular principal: acento sólido limpio (sin gradient-text) */
+h1 span {
+  color: var(--blue);
+}
+
+/* Rótulo institucional discreto y minimalista */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 12px;
+  color: var(--muted);
+  background: var(--surface);
+  letter-spacing: 0.01em;
+}
+
+.eyebrow:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.hero {
+  padding-block: 42px;
+}
+
+.filters,
+.fields {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.filters {
+  margin-bottom: 24px;
+}
+
+.filters label {
+  position: relative;
+}
+
+.filters svg {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.filters input[type="search"] {
+  padding-left: 44px;
+}
+
+.filters input[type="search"],
+.filters select {
+  background: var(--surface);
+  margin: 0;
+  height: 48px;
+  border-radius: 14px;
+}
+
+option {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Catálogo de cursos: tarjetas Light Glass serenas y bien jerarquizadas */
+.offering {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  backdrop-filter: blur(12px) saturate(120%);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+}
+
+.offering h3 {
+  margin: 20px 0 6px;
+  line-height: 1.22;
+}
+
+.offering small {
+  color: var(--muted);
+  letter-spacing: 0.03em;
+  font-size: 12px;
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  width: 48px;
+  height: 48px;
+  color: var(--blue);
+  background: var(--tint);
+  border: 1px solid var(--line);
+}
+
+.details {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.details > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.details svg {
+  width: 16px;
+  flex: none;
+  color: var(--muted);
+}
+
+.seats {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.seats strong {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.seats a {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--blue);
+}
+
+.seats a:hover {
+  background: var(--tint-hover);
+}
+
+/* Franja de beneficios: más sobria para no competir con las tarjetas del catálogo */
+.benefits article {
+  background: var(--surface-subtle);
+  box-shadow: none;
+  border: 1px solid var(--line);
+  padding: 22px;
+}
+
+.benefits article > svg {
+  color: var(--blue);
+  margin-bottom: 6px;
+}
+
+.benefits h3 {
+  font-size: 18px;
+  margin: 8px 0 6px;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+/* Tablas y reportes */
+.scroll {
+  overflow: auto;
+  max-height: 60vh;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+table {
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+td,
+th {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 14px;
+  white-space: nowrap;
+}
+
+th {
+  background: var(--tint);
+  color: var(--ink);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+tbody tr:hover {
+  background: var(--surface-subtle);
+}
+
+caption {
+  padding: 12px 14px;
+  color: var(--muted);
+  text-align: left;
+  font-weight: 500;
+}
+
+/* Pestañas sin salto de layout */
+button[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.stack,
+form,
+label,
+.panel > div,
+details {
+  min-width: 0;
+}
+
+.panel aside {
+  font-size: 14px;
+  padding: 12px;
+}
+
+@media (min-width: 660px) {
+  .filters {
+    grid-template-columns: 1fr 240px;
+  }
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 779px) {
+  .panel aside {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+    gap: 4px;
+  }
+  .panel aside > * {
+    flex-shrink: 0;
+  }
+  .hero {
+    padding-block: 28px 18px;
+  }
+  .art {
+    max-width: 300px;
+  }
+  .hero p {
+    margin: 14px 0 22px;
+  }
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 370px) {
+  nav {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-block: 6px;
+  }
+  nav .brand {
+    font-size: 14px;
+  }
+  nav .primary {
+    padding: 8px 12px;
+  }
+  .hero h1 {
+    font-size: 34px;
+  }
+}
+
+@media (forced-colors: active) {
+  header,
+  aside,
+  article,
+  button,
+  .primary {
+    border: 1px solid ButtonText;
+  }
+  h1 span {
+    color: Highlight;
+  }
+}
