@@ -42,15 +42,19 @@ public class Security {
         cors.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN"));
         cors.setAllowCredentials(true);
         var csrf = new CookieCsrfTokenRepository();
-        csrf.setCookieCustomizer(b -> b.secure(secure).sameSite("Strict").httpOnly(true));
+        csrf.setCookieName("cap_xsrf");
+        csrf.setCookieCustomizer(b -> b.secure(secure).sameSite("Strict").httpOnly(true).path("/api"));
         return http.cors(c -> c.configurationSource(r -> cors))
             .csrf(c -> c.csrfTokenRepository(csrf))
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .headers(h -> h
-                .frameOptions(f -> f.deny())
-                .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
-                .permissionsPolicyHeader(p -> p.policy("camera=(), microphone=(), geolocation=()"))
-            )
+            .headers(h -> {
+                h.frameOptions(f -> f.deny())
+                    .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                    .permissionsPolicyHeader(p -> p.policy("camera=(), microphone=(), geolocation=()"));
+                if (secure) {
+                    h.httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(false).maxAgeInSeconds(31536000));
+                }
+            })
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((r, s, x) -> s.setStatus(401))
                 .accessDeniedHandler((r, s, x) -> s.setStatus(403))
