@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  Search,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  Info,
+} from "lucide-react";
 import { usePlatform } from "../contexts/Platform";
-import { api } from "../services/api";
+import { api, message } from "../services/api";
 import { StateIllustration } from "./StateIllustration";
 
 function maxBirthDate() {
@@ -25,77 +32,131 @@ export function Person({ record = null, after = () => {} }) {
   const [dni, setDni] = useState(person.dni || "");
   const [first, setFirst] = useState(person.nombres || "");
   const [last, setLast] = useState(person.apellidos || "");
-  const [notice, setNotice] = useState("");
-  const [waiting, setWaiting] = useState(false);
   const [consent, setConsent] = useState(false);
+  const [lookupState, setLookupState] = useState("idle"); // idle | loading | success | error | unavailable
+  const [notice, setNotice] = useState("");
+  const [lookupFilled, setLookupFilled] = useState(false);
+  const [confirmedData, setConfirmedData] = useState(false);
   const lastQueriedDni = useRef("");
+  const abortRef = useRef(null);
 
   useEffect(() => {
     setDni(person.dni || "");
     setFirst(person.nombres || "");
     setLast(person.apellidos || "");
     setNotice("");
+    setLookupState("idle");
+    setLookupFilled(false);
+    setConfirmedData(false);
     lastQueriedDni.current = "";
+    return () => {
+      if (abortRef.current) abortRef.current.abort();
+    };
   }, [person.id, person.dni, person.nombres, person.apellidos, editingSelf]);
 
-  const lookup = !record && !person.id && profile.lookup;
+  const canQueryDni = !record && !person.id;
+  const providerEnabled = canQueryDni && Boolean(profile.lookup);
+  const waiting = lookupState === "loading";
 
-  useEffect(() => {
-    if (!lookup || !consent) {
-      setWaiting(false);
-      return;
-    }
-    if (!/^\d{8}$/.test(dni)) {
-      setWaiting(false);
+  async function handleLookupDni() {
+    if (!canQueryDni || waiting) return;
+    if (!providerEnabled) {
+      setLookupState("unavailable");
       setNotice(
-        dni.length > 0 && dni.length < 8
-          ? "Ingresa exactamente 8 dígitos numéricos para consultar."
-          : "",
+        "El proveedor externo de consulta DNI no está habilitado. Completa tus nombres y apellidos manualmente.",
       );
       return;
     }
-    if (lastQueriedDni.current === dni) return;
+    if (!/^\d{8}$/.test(dni)) {
+      setLookupState("error");
+      setNotice("Ingresa exactamente 8 dígitos numéricos para consultar el DNI.");
+      return;
+    }
+    if (!consent) {
+      setLookupState("error");
+      setNotice(
+        "Marca la autorización del titular antes de realizar la consulta.",
+      );
+      return;
+    }
+    if (lastQueriedDni.current === dni && lookupState === "success") {
+      setNotice(
+        "Este DNI ya fue consultado. Revisa tus datos o continúa con el registro.",
+      );
+      return;
+    }
 
+    if (abortRef.current) abortRef.current.abort();
     const ctrl = new AbortController();
-    setWaiting(true);
-    setNotice("");
-    const timer = setTimeout(async () => {
-      try {
-        lastQueriedDni.current = dni;
-        const { data } = await api.post(
-          "/participant/dni",
-          { dni },
-          { signal: ctrl.signal },
+    abortRef.current = ctrl;
+    setLookupState("loading");
+    setNotice("Consultando proveedor externo autorizado…");
+
+    try {
+      const { data } = await api.post(
+        "/participant/dni",
+        { dni, consent: true },
+        { signal: ctrl.signal },
+      );
+      if (ctrl.signal.aborted) return;
+
+      const hasManualInput = Boolean(first.trim() || last.trim());
+      if (
+        hasManualInput &&
+        (first.trim() !== data.nombres || last.trim() !== data.apellidos)
+      ) {
+        const replace = confirm(
+          "Ya escribiste nombres o apellidos en el formulario. ¿Deseas reemplazarlos con los datos recuperados (" +
+            data.nombres +
+            " " +
+            data.apellidos +
+            ")?",
         );
-        if (!ctrl.signal.aborted) {
-          setFirst(data.nombres);
-          setLast(data.apellidos);
-          setNotice("Datos recuperados. Comprueba nombres y apellidos antes de guardar.");
+        if (!replace) {
+          setLookupState("idle");
+          setNotice(
+            "Se conservaron los datos que escribiste manualmente.",
+          );
+          return;
         }
-      } catch (err) {
-        if (!ctrl.signal.aborted) {
-          const status = err?.response?.status;
-          if (status === 404) {
-            setNotice("DNI no encontrado en el proveedor. Completa tus datos manualmente.");
-          } else if (status === 429) {
-            setNotice("Límite temporal de consultas alcanzado. Espera unos segundos o ingresa los datos manualmente.");
-            lastQueriedDni.current = "";
-          } else if (status === 503) {
-            setNotice("Consulta automática de DNI no habilitada. Completa tus datos manualmente.");
-          } else {
-            setNotice("Proveedor de identidad no disponible. Completa tus datos manualmente.");
-            lastQueriedDni.current = "";
-          }
-        }
-      } finally {
-        if (!ctrl.signal.aborted) setWaiting(false);
       }
-    }, 500);
-    return () => {
-      clearTimeout(timer);
-      ctrl.abort();
-    };
-  }, [dni, lookup, consent]);
+
+      lastQueriedDni.current = dni;
+      setFirst(data.nombres);
+      setLast(data.apellidos);
+      setLookupFilled(true);
+      setConfirmedData(false);
+      setLookupState("success");
+      setNotice(
+        "Datos recuperados desde proveedor externo (sin integración directa con RENIEC). Confirma nombres y apellidos antes de guardar.",
+      );
+    } catch (err) {
+      if (ctrl.signal.aborted) return;
+      const status = err?.response?.status;
+      if (status === 404) {
+        lastQueriedDni.current = dni;
+        setLookupState("error");
+        setNotice(
+          "No se encontraron datos para este DNI. Completa tus nombres y apellidos manualmente.",
+        );
+      } else if (status === 429) {
+        setLookupState("error");
+        setNotice(
+          "Límite de consultas alcanzado. Espera unos segundos o ingresa tus datos manualmente.",
+        );
+      } else if (status === 503) {
+        setLookupState("unavailable");
+        setNotice(
+          "Servicio de consulta DNI temporalmente no disponible. Puedes continuar con el registro manual.",
+        );
+      } else {
+        setLookupState("error");
+        setNotice(
+          message(err) + " Puedes continuar ingresando tus datos manualmente.",
+        );
+      }
+    }
+  }
 
   if (!record && person.id && !editingSelf) {
     return (
@@ -142,6 +203,13 @@ export function Person({ record = null, after = () => {} }) {
     <form
       onSubmit={async (e) => {
         e.preventDefault();
+        if (lookupFilled && !confirmedData) {
+          setLookupState("error");
+          setNotice(
+            "Confirma que revisaste tus nombres y apellidos antes de guardar la ficha.",
+          );
+          return;
+        }
         const body = Object.fromEntries(new FormData(e.currentTarget));
         body.nacimiento ||= null;
         const ok = await run(
@@ -155,6 +223,8 @@ export function Person({ record = null, after = () => {} }) {
         );
         if (ok) {
           setEditingSelf(false);
+          setLookupFilled(false);
+          setConfirmedData(false);
           after();
         }
       }}
@@ -174,7 +244,7 @@ export function Person({ record = null, after = () => {} }) {
         )}
       </div>
       <p>{record ? record.correo : user.email}</p>
-      {!record && !person.id && (
+      {canQueryDni && (
         <StateIllustration
           kind="profile-empty"
           compact
@@ -182,48 +252,89 @@ export function Person({ record = null, after = () => {} }) {
           description="Necesitas registrar tus datos personales una sola vez para inscribirte en los cursos disponibles."
         />
       )}
-      <label>
-        DNI *
-        <input
-          name="dni"
-          inputMode="numeric"
-          required
-          pattern="[0-9]{8}"
-          maxLength={8}
-          value={dni}
-          onChange={(e) => {
-            const val = e.target.value.replace(/\D/g, "").slice(0, 8);
-            setDni(val);
-            if (consent && val !== lastQueriedDni.current) {
-              setFirst("");
-              setLast("");
-            }
-          }}
-        />
-      </label>
-      {lookup ? (
-        <label>
+
+      <div className="dni-field">
+        <label htmlFor="participant-dni-input">DNI *</label>
+        <div className="dni-row">
           <input
-            type="checkbox"
-            checked={consent}
+            id="participant-dni-input"
+            name="dni"
+            inputMode="numeric"
+            required
+            pattern="[0-9]{8}"
+            maxLength={8}
+            placeholder="8 dígitos"
+            value={dni}
             onChange={(e) => {
-              setConsent(e.target.checked);
-              if (!e.target.checked) lastQueriedDni.current = "";
+              const val = e.target.value.replace(/\D/g, "").slice(0, 8);
+              setDni(val);
+              if (val !== lastQueriedDni.current && lookupState !== "idle") {
+                setLookupState("idle");
+                setNotice("");
+              }
             }}
-          />{" "}
-          Autorizo la consulta automática de mi DNI al proveedor institucional
-        </label>
-      ) : (
-        !record &&
-        !person.id && (
-          <p role="note">
-            Consulta automática de DNI pendiente de proveedor autorizado. Ingresa tus nombres y apellidos manualmente.
-          </p>
-        )
-      )}
-      <div role="status" aria-live="polite">
-        {waiting ? "Consultando identidad…" : notice}
+          />
+          {canQueryDni && (
+            <button
+              type="button"
+              className="dni-query-btn"
+              disabled={busy || waiting || !providerEnabled || dni.length !== 8}
+              onClick={handleLookupDni}
+              aria-busy={waiting}
+            >
+              {waiting ? (
+                <Loader2 size={17} className="spin-icon" />
+              ) : (
+                <Search size={17} />
+              )}
+              {waiting ? "Consultando…" : "Consultar"}
+            </button>
+          )}
+        </div>
       </div>
+
+      {canQueryDni &&
+        (providerEnabled ? (
+          <label className="consent-check">
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+            />
+            <span>
+              Autorizo consultar mi DNI en el proveedor externo autorizado solo
+              para prellenar nombres y apellidos (sin integración directa con
+              RENIEC ni validación oficial de identidad).
+            </span>
+          </label>
+        ) : (
+          <div className="dni-status dni-status-unavailable" role="note">
+            <Info size={16} />
+            <span>
+              Consulta automática de DNI no habilitada (sin integración directa
+              con RENIEC). Puedes registrar tus nombres y apellidos manualmente.
+            </span>
+          </div>
+        ))}
+
+      {notice && (
+        <div
+          className={`dni-status dni-status-${lookupState}`}
+          role={lookupState === "error" ? "alert" : "status"}
+          aria-live="polite"
+        >
+          {lookupState === "loading" && (
+            <Loader2 size={16} className="spin-icon" />
+          )}
+          {lookupState === "success" && <CheckCircle2 size={16} />}
+          {lookupState === "error" && <AlertCircle size={16} />}
+          {(lookupState === "unavailable" || lookupState === "idle") && (
+            <Info size={16} />
+          )}
+          <span>{notice}</span>
+        </div>
+      )}
+
       <div className="fields">
         <label>
           Nombres *
@@ -281,7 +392,26 @@ export function Person({ record = null, after = () => {} }) {
           />
         </label>
       </div>
-      <button className="primary" disabled={busy || waiting}>
+
+      {lookupFilled && (
+        <label className="consent-check">
+          <input
+            type="checkbox"
+            checked={confirmedData}
+            onChange={(e) => setConfirmedData(e.target.checked)}
+            required
+          />
+          <span>
+            Confirmo que revisé los nombres y apellidos obtenidos y que son
+            correctos para guardar mi ficha.
+          </span>
+        </label>
+      )}
+
+      <button
+        className="primary"
+        disabled={busy || waiting || (lookupFilled && !confirmedData)}
+      >
         {editingSelf ? "Guardar cambios" : "Guardar ficha"}
       </button>
     </form>

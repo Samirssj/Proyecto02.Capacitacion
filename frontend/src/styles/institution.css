@@ -444,6 +444,112 @@ option {
   }
 }
 
+/* Consulta asistida de DNI (RF02) */
+.dni-field {
+  display: grid;
+  gap: 6px;
+}
+
+.dni-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.dni-row input {
+  margin-top: 0;
+  flex: 1 1 auto;
+}
+
+.dni-query-btn {
+  flex: none;
+  white-space: nowrap;
+  border-color: var(--electric-border);
+}
+
+.dni-query-btn:not(:disabled):hover {
+  border-color: var(--electric);
+  box-shadow: 0 0 0 3px var(--electric-soft);
+}
+
+.consent-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.consent-check input[type="checkbox"] {
+  margin-top: 3px;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.consent-check span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.dni-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-secondary);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.dni-status svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.dni-status span {
+  color: inherit;
+  font-weight: 500;
+}
+
+.dni-status-loading {
+  border-color: var(--electric-border);
+  background: var(--electric-soft);
+}
+
+.dni-status-success {
+  border-color: var(--sem-success);
+  background: var(--sem-success-bg);
+  color: var(--sem-success);
+}
+
+.dni-status-error {
+  border-color: var(--sem-error);
+  background: var(--sem-error-bg);
+  color: var(--sem-error);
+}
+
+.dni-status-unavailable {
+  border-color: var(--border);
+  background: var(--surface-secondary);
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spin-icon {
+    animation: dni-spin 0.9s linear infinite;
+  }
+}
+
+@keyframes dni-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .offering:hover .tile,
 .offering:focus-within .tile {
   border-color: var(--border-strong);

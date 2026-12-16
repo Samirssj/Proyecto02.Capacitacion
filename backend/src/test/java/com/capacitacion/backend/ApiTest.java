@@ -83,15 +83,28 @@ class ApiTest {
         assertEquals("no-referrer", unauth.headers().firstValue("Referrer-Policy").orElse(""));
         request("GET", "admin/reports/top-courses", "", 401);
 
-        // CSRF enforcement
+        // CSRF enforcement & isolated host-only cookie name cap_xsrf
         request("POST", "register", "{}", 403);
-        csrf = request("GET", "csrf", "", 200).split("\"")[3];
+        var csrfRes = rawRequest("GET", "csrf", "", 200);
+        var cookies = ((CookieManager) client.cookieHandler().orElseThrow()).getCookieStore().getCookies();
+        var xsrfCookie = cookies.stream().filter(c -> "cap_xsrf".equals(c.getName())).findFirst();
+        assertTrue(xsrfCookie.isPresent(), "La cookie CSRF debe llamarse cap_xsrf para aislarse de OpenLMS");
+        assertTrue(xsrfCookie.get().isHttpOnly(), "La cookie CSRF debe ser HttpOnly");
+        assertEquals("/api", xsrfCookie.get().getPath(), "La cookie CSRF debe restringirse a /api");
+        csrf = csrfRes.body().split("\"")[3];
+
+        // RF02: Unauthenticated DNI lookup rejected with 401
+        request("POST", "participant/dni", "{\"dni\":\"12345678\",\"consent\":true}", 401);
 
         // Validation on signup & prevention of privilege escalation
         request("POST", "register", "{}", 400);
         String pass1 = "Segura-" + UUID.randomUUID();
         String signup1 = "{\"name\":\"Ana\",\"email\":\"test@example.org\",\"password\":\"" + pass1 + "\",\"role\":\"ADMIN\"}";
-        String me1 = request("POST", "register", signup1, 200);
+        var signupRes = rawRequest("POST", "register", signup1, 200);
+        String sessionCookie = signupRes.headers().allValues("Set-Cookie").stream().collect(java.util.stream.Collectors.joining(";"));
+        assertTrue(sessionCookie.contains("cap_session=") && sessionCookie.contains("HttpOnly") && sessionCookie.contains("SameSite=Strict"));
+        assertFalse(sessionCookie.toLowerCase(Locale.ROOT).contains("domain="), "La cookie de sesion debe ser host-only");
+        String me1 = signupRes.body();
         assertTrue(me1.contains("\"role\":\"STUDENT\""));
         assertFalse(me1.contains("\"role\":\"ADMIN\""));
 
@@ -105,11 +118,12 @@ class ApiTest {
         request("GET", "admin/reports/top-courses", "", 403);
         request("GET", "admin/reports/available-seats", "", 403);
 
-        // RF02: DNI validation & disabled provider 503
-        request("POST", "participant/dni", "{\"dni\":\"123\"}", 400);
-        request("POST", "participant/dni", "{\"dni\":\"12345678\"}", 503);
+        // RF02: DNI validation, consent requirement, and disabled provider 503
+        request("POST", "participant/dni", "{\"dni\":\"123\",\"consent\":true}", 400);
+        request("POST", "participant/dni", "{\"dni\":\"12345678\",\"consent\":false}", 400);
+        request("POST", "participant/dni", "{\"dni\":\"12345678\",\"consent\":true}", 503);
 
-        // RF01: participant validation (invalid DNI, future birth date, valid create, duplicate 409, own update PUT)
+        // RF01: participant validation (invalid DNI, future birth date, valid manual create, duplicate 409, own update PUT)
         request("POST", "participant", "{}", 400);
         String futureBirth = """
             {"dni":"00000001","nombres":"Ana","apellidos":"Prueba","celular":"900000000","nacimiento":"2099-05-05"}
@@ -119,6 +133,8 @@ class ApiTest {
             {"dni":"00000001","nombres":"Ana","apellidos":"Prueba","celular":"900000000","institucion":"UNMSM","profesion":"Ingeniera","nacimiento":"1998-04-12"}
             """;
         request("POST", "participant", person, 200);
+        // RF02: Once own ficha exists, further DNI queries are blocked with 409
+        request("POST", "participant/dni", "{\"dni\":\"12345678\",\"consent\":true}", 409);
         request("POST", "participant", person, 409);
         request("PUT", "participant", person.replace("UNMSM", "UNI"), 200);
         assertTrue(request("GET", "participant", "", 200).contains("UNI"));

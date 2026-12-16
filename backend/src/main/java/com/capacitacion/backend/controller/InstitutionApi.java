@@ -3,12 +3,15 @@ package com.capacitacion.backend.controller;
 import com.capacitacion.backend.dto.Institution.*;
 import com.capacitacion.backend.entity.Account;
 import com.capacitacion.backend.service.*;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.*;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api")
@@ -42,8 +45,15 @@ public class InstitutionApi {
     }
 
     @PostMapping("/participant/dni")
-    Object lookup(@AuthenticationPrincipal Account a, @Valid @RequestBody Identity input) {
-        return identity.lookup(a.id, input.dni());
+    Object lookup(
+        @AuthenticationPrincipal Account a,
+        @Valid @RequestBody Identity input,
+        HttpServletRequest request
+    ) {
+        if (!service.profile(a).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tu ficha de participante ya está registrada");
+        }
+        return identity.lookup(a.id, input.dni(), request.getRemoteAddr());
     }
 
     @PutMapping("/offerings/{id}/enrollment")

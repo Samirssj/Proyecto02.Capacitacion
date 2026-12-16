@@ -7,7 +7,9 @@ public class Institution {
     public record Identity(
         @NotNull(message = "El DNI es obligatorio")
         @Pattern(regexp = "[0-9]{8}", message = "El DNI debe tener exactamente 8 dígitos numéricos")
-        String dni
+        String dni,
+        @AssertTrue(message = "Se requiere autorización del titular para consultar el DNI")
+        boolean consent
     ) {}
 
     public record Person(
