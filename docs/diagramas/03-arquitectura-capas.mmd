@@ -1,0 +1,52 @@
+flowchart TB
+    subgraph Client["Capa de Presentación (Frontend SPA — React 19 + Vite 7 · Puerto 4444)"]
+        UI["Páginas y Componentes\nHome.tsx · Auth.tsx · Panel.tsx\nOfferings.jsx · Person.jsx · InstitutionAdmin.jsx · Admin.tsx"]
+        State["Estado y Contexto\nPlatform.tsx · useTheme.ts"]
+        ServicesFE["Servicios Frontend\napi.ts (Axios + CSRF + withCredentials)\nreports.js (ExcelJS + jsPDF)"]
+        Styles["Sistema de Diseño\nbase.css · institution.css\n(OpenLMS Monocromático · Liquid/Light Glass)"]
+    end
+
+    subgraph SecurityLayer["Capa de Seguridad y Configuración (Spring Security)"]
+        Filter["Security.java\nCORS · CSRF Cookie · Headers HTTP · RBAC"]
+        JWT["Sessions.java\nJWT HS256 (Cookie HttpOnly, 1h, revocación por revision)"]
+        Limiter["AuthRateLimiter.java\nVentana deslizante 15 req / 60s (Login & Registro)"]
+        Exc["Errors.java\n@RestControllerAdvice (400/401/403/404/409/429/502/503)"]
+    end
+
+    subgraph ControllerLayer["Capa de Controladores REST (/api/** · Puerto 8080)"]
+        InstAPI["InstitutionApi.java\nRF01–RF07 (Participantes, Cursos, Inscripciones, 5 Reportes)"]
+        CoreAPI["Api.java\nRF08 (Auth, CSRF, Roles) + Aula Virtual"]
+        DTOs["DTOs con Bean Validation\nInstitution.java · Models.java"]
+    end
+
+    subgraph ServiceLayer["Capa de Negocio y Transacciones (@Service / @Transactional)"]
+        InstSvc["InstitutionService.java\nReglas de vacantes, estados, anulación, reportes"]
+        IdSvc["IdentityService.java\nAdaptador HTTPS DNI (RestClient + timeouts + throttle)"]
+        CatSvc["Catalog.java\nLógica de cursos y progreso del aula virtual"]
+    end
+
+    subgraph DataLayer["Capa de Persistencia (Spring JDBC + Spring Data JPA)"]
+        JDBC["InstitutionRepo.java (JdbcTemplate)\ncurso · participante · inscripcion (FOR UPDATE)"]
+        JPA["Repositorios JPA / Hibernate (ddl-auto=validate)\nAccountRepo · CourseRepo · LessonRepo · EnrollmentRepo"]
+    end
+
+    subgraph External["Infraestructura Externa"]
+        TiDB[("TiDB Cloud · capacitacion_db\nTLS VERIFY_IDENTITY + tidb.p12 (PKCS12)")]
+        DNI["Proveedor Autorizado DNI\n(HTTPS POST Bearer · Opcional / Pendiente)"]
+    end
+
+    UI --> State --> ServicesFE
+    ServicesFE -- "HTTPS/HTTP JSON + Cookies + X-XSRF-TOKEN" --> Filter
+    Filter --> JWT --> ControllerLayer
+    ControllerLayer --> Limiter
+    ControllerLayer --> DTOs
+    ControllerLayer -. "Excepciones" .-> Exc
+    InstAPI --> InstSvc
+    InstAPI --> IdSvc
+    CoreAPI --> CatSvc
+    InstSvc --> JDBC
+    CatSvc --> JPA
+    JWT --> JPA
+    JDBC -- "TLS 1.3 / PKCS12" --> TiDB
+    JPA -- "TLS 1.3 / PKCS12" --> TiDB
+    IdSvc -. "HTTPS si DNI_API_ENABLED=true" .-> DNI

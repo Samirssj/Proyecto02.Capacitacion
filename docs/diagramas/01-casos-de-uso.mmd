@@ -1,0 +1,37 @@
+flowchart LR
+    Visitante(["Visitante"])
+    Participante(["Participante (STUDENT)"])
+    Admin(["Administrador (ADMIN)"])
+    Proveedor(["Proveedor DNI Autorizado"])
+
+    subgraph Sistema["Sistema Web Capacitación Institucional"]
+        UC1["CU-01: Consultar catálogo público de cursos (RF03)"]
+        UC2["CU-02: Registrarse e iniciar/cerrar sesión (RF08)"]
+        UC3["CU-03: Registrar y editar ficha de participante (RF01)"]
+        UC4["CU-04: Consultar datos por DNI (RF02)"]
+        UC5["CU-05: Inscribirse a curso con control de vacantes (RF04)"]
+        UC6["CU-06: Consultar constancias y aula virtual"]
+        UC7["CU-07: Administrar cursos y eliminación lógica (RF06)"]
+        UC8["CU-08: Administrar participantes y filtrar por curso (RF05)"]
+        UC9["CU-09: Anular inscripción y liberar vacante (RF04/RF05)"]
+        UC10["CU-10: Generar y exportar 5 reportes Excel/PDF (RF07)"]
+        UC11["CU-11: Gestionar roles de cuentas (RF08)"]
+    end
+
+    Visitante --> UC1
+    Visitante --> UC2
+
+    Participante --> UC1
+    Participante --> UC2
+    Participante --> UC3
+    Participante --> UC5
+    Participante --> UC6
+    UC3 -. "«extend» si DNI_API_ENABLED=true" .-> UC4
+    UC4 --> Proveedor
+
+    Admin --> UC2
+    Admin --> UC7
+    Admin --> UC8
+    Admin --> UC9
+    Admin --> UC10
+    Admin --> UC11

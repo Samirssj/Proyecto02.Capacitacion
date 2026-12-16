@@ -1,0 +1,95 @@
+erDiagram
+    cap_account {
+        BIGINT id PK "AUTO_INCREMENT"
+        VARCHAR name "NOT NULL"
+        VARCHAR email UK "NOT NULL · UNIQUE"
+        VARCHAR password_hash "NOT NULL · BCrypt"
+        VARCHAR role "NOT NULL · STUDENT | ADMIN"
+        BIGINT revision "NOT NULL · Revocación JWT"
+        BIGINT version "NOT NULL · @Version"
+    }
+
+    participante {
+        BIGINT id PK "AUTO_INCREMENT"
+        BIGINT cuenta_id FK "NULL · UNIQUE -> cap_account(id)"
+        CHAR dni UK "CHAR(8) NOT NULL · UNIQUE"
+        VARCHAR nombres "VARCHAR(100) NOT NULL"
+        VARCHAR apellidos "VARCHAR(150) NOT NULL"
+        VARCHAR correo "VARCHAR(150) NOT NULL"
+        VARCHAR celular "VARCHAR(15) NOT NULL"
+        VARCHAR institucion "VARCHAR(200) NULL"
+        VARCHAR profesion "VARCHAR(100) NULL"
+        DATE fecha_nacimiento "NULL"
+    }
+
+    curso {
+        BIGINT id PK "AUTO_INCREMENT"
+        VARCHAR codigo UK "VARCHAR(20) NOT NULL · UNIQUE"
+        VARCHAR nombre "VARCHAR(200) NOT NULL"
+        TEXT descripcion "NULL"
+        DATE fecha_inicio "NOT NULL"
+        DATE fecha_fin "NOT NULL · CHECK(>= fecha_inicio)"
+        VARCHAR horario "VARCHAR(100) NULL"
+        VARCHAR modalidad "VARCHAR(20) NOT NULL"
+        INT capacidad "NOT NULL · CHECK(> 0)"
+        VARCHAR estado "VARCHAR(20) NOT NULL · DEFAULT DISPONIBLE"
+    }
+
+    inscripcion {
+        BIGINT id PK "AUTO_INCREMENT"
+        VARCHAR codigo_inscripcion UK "VARCHAR(40) NOT NULL · UNIQUE"
+        TIMESTAMP fecha_inscripcion "NOT NULL · DEFAULT CURRENT_TIMESTAMP"
+        VARCHAR estado "VARCHAR(20) NOT NULL · DEFAULT ACTIVA"
+        BIGINT participante_id FK "NOT NULL -> participante(id)"
+        BIGINT curso_id FK "NOT NULL -> curso(id)"
+    }
+
+    cap_course {
+        BIGINT id PK "AUTO_INCREMENT"
+        VARCHAR title "NOT NULL"
+        TEXT description "NOT NULL"
+        VARCHAR category "NOT NULL"
+        TEXT image "NOT NULL"
+        VARCHAR instructor "NOT NULL"
+        BIT published "NOT NULL"
+        BIT archived "NOT NULL"
+        INT capacity "NOT NULL · DEFAULT 30 (V2)"
+        TIMESTAMP created_at "NOT NULL"
+    }
+
+    cap_lesson {
+        BIGINT id PK "AUTO_INCREMENT"
+        BIGINT course_id FK "NOT NULL -> cap_course(id)"
+        VARCHAR title "NOT NULL"
+        TEXT content "NOT NULL"
+        INT position "NOT NULL"
+    }
+
+    cap_enrollment {
+        BIGINT id PK "AUTO_INCREMENT"
+        BIGINT student_id FK "NOT NULL -> cap_account(id)"
+        BIGINT course_id FK "NOT NULL -> cap_course(id)"
+    }
+
+    cap_progress {
+        BIGINT enrollment_id PK,FK "-> cap_enrollment(id)"
+        BIGINT lesson_id PK,FK "-> cap_lesson(id)"
+    }
+
+    usuario {
+        BIGINT id PK "Tabla legada conservada sin uso de permisos"
+        VARCHAR username UK "UNIQUE"
+        VARCHAR email UK "UNIQUE"
+        VARCHAR password "Legacy"
+        VARCHAR rol "Legacy"
+    }
+
+    cap_account ||--o| participante : "posee ficha (cuenta_id UNIQUE)"
+    participante ||--o{ inscripcion : "realiza (UQ participante_id, curso_id)"
+    curso ||--o{ inscripcion : "recibe"
+
+    cap_account ||--o{ cap_enrollment : "aula virtual"
+    cap_course ||--o{ cap_enrollment : "aula virtual"
+    cap_course ||--o{ cap_lesson : "contiene"
+    cap_enrollment ||--o{ cap_progress : "registra avance"
+    cap_lesson ||--o{ cap_progress : "completada en"

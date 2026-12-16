@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant U as Participante (React)
+    participant P as Person.jsx
+    participant API as InstitutionApi (/api/participant/dni)
+    participant ID as IdentityService (RestClient)
+    participant EXT as Proveedor Autorizado (HTTPS)
+
+    U->>P: Ingresa 8 dígitos de DNI
+    P->>P: Valida /^\d{8}$/ y evita consultas duplicadas
+    alt Proveedor deshabilitado (lookup=false)
+        P-->>U: Aviso transparente: captura manual habilitada
+    else Proveedor habilitado (lookup=true)
+        P->>API: POST /api/participant/dni + Cookie JWT + X-XSRF-TOKEN
+        API->>ID: lookup(accountId, dni)
+        ID->>ID: Valida 8 dígitos + throttling (20s/cuenta, 60 global)
+        ID->>EXT: POST HTTPS (Bearer DNI_API_TOKEN, timeout 3s/4s)
+        alt 200 OK (DNI coincidente)
+            EXT-->>ID: { dni, nombres, apellidos }
+            ID-->>API: Result(dni, nombres, apellidos)
+            API-->>P: 200 OK
+            P-->>U: Autocompleta nombres y apellidos
+        else 404 / 429 / 502 / 503
+            EXT-->>ID: Error HTTP o timeout
+            ID-->>API: ResponseStatusException mapeada sin PII
+            API-->>P: Mensaje seguro para el usuario
+            P-->>U: Permite continuar con ingreso manual
+        end
+    end
