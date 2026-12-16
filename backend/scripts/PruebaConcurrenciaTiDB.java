@@ -67,7 +67,21 @@ public class PruebaConcurrenciaTiDB {
                 if (!results.equals(List.of(200, 409))) {
                     throw new AssertionError("Se esperaba exactamente [200, 409] pero se obtuvo: " + results);
                 }
-                System.out.println("CONCURRENCIA VERIFICADA: 1 inscripcion aceptada (200) y 1 rechazada por falta de vacantes (409).");
+                int activeCountAfter;
+                try (PreparedStatement check = setup.prepareStatement(
+                    "SELECT COUNT(*) FROM inscripcion WHERE curso_id = ? AND estado = 'ACTIVA'"
+                )) {
+                    check.setLong(1, targetCourse);
+                    try (ResultSet rs = check.executeQuery()) {
+                        rs.next();
+                        activeCountAfter = rs.getInt(1);
+                    }
+                }
+                System.out.println("Inscripciones activas finales para curso de prueba (capacidad=1): " + activeCountAfter);
+                if (activeCountAfter != 1) {
+                    throw new AssertionError("Sobrecupo detectado: inscripciones activas = " + activeCountAfter);
+                }
+                System.out.println("CONCURRENCIA VERIFICADA: 1 inscripcion aceptada (200), 1 rechazada (409), 0 sobrecupo.");
             } finally {
                 pool.shutdownNow();
             }

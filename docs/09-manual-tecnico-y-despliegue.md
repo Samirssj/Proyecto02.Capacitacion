@@ -59,7 +59,7 @@ El sistema **no incluye contraseñas predeterminadas** ni permite elegir rol `AD
    - Ejecuta `UPDATE cap_account SET role='ADMIN', revision=revision+1, version=version+1 WHERE id=? AND LOWER(email)=? AND role='STUDENT'` en transacción atómica, revocando inmediatamente cualquier JWT previo.
 5. El administrador vuelve a iniciar sesión en `/ingreso` para recibir un JWT con rol `ADMIN`.
 
-> **Estado actual:** En `capacitacion_db` no existe todavía ninguna cuenta administrativa creada; se espera autorización expresa del propietario antes de ejecutar `PromoverAdmin.ps1`.
+> **Estado actual:** La primera cuenta administrativa (`ID = 1`, correo oculto `s***@gmail.com`) fue promovida de forma autorizada mediante `PromoverAdmin.ps1`, conservando intacto su hash `BCrypt` e incrementando `revision` y `version` (`1 -> 2`).
 
 ---
 

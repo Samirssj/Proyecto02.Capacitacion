@@ -1,55 +1,91 @@
 # Plan y Evidencias de Pruebas Funcionales y de Integración
 
-> Todos los resultados registrados en este documento corresponden a ejecuciones reales realizadas sobre el código actual. Las pruebas pendientes de autorización o de proveedor externo se señalan explícitamente.
+> Todos los resultados registrados en este documento corresponden a ejecuciones reales realizadas sobre el código actual y sobre TiDB Cloud (`8.0.11-TiDB-v8.5.3-serverless`). Los datos personales y credenciales se encuentran ocultos por seguridad.
 
 ---
 
-## 1. Resumen de ejecución de pruebas automatizadas
+## 1. Resumen de ejecución de pruebas automatizadas y reales
 
-| Suite | Comando ejecutado | Resultado real | Cobertura principal |
+| Suite / Verificación | Comando / Procedimiento ejecutado | Resultado real | Cobertura principal |
 | --- | --- | --- | --- |
-| **Backend JUnit 5** | `mvn -o -B test` | **4 / 4 PASADAS** (`BUILD SUCCESS`) | `ApiTest` (1 prueba integral RF01–RF08 + seguridad + concurrencia H2) y `IdentityServiceTest` (3 pruebas unitarias de contrato RF02). |
+| **Backend JUnit 5** | `mvn -o -B test` | **4 / 4 PASADAS** (`BUILD SUCCESS`) | `ApiTest` (flujo integral RF01–RF08 + seguridad + concurrencia H2) e `IdentityServiceTest` (3 pruebas de contrato RF02). |
 | **Backend Build JAR** | `mvn -B package -DskipTests` | **ÉXITO** (`backend-1.0.0.jar`) | Compilación `--release 17` y empaquetado Spring Boot 4.2.0. |
-| **Frontend Vitest** | `npm.cmd test` | **7 / 7 PASADAS** (2 archivos) | `progress.test.ts` (3 pruebas) y `reports.test.js` (4 pruebas cubriendo los 5 reportes RF07 en Excel y PDF). |
+| **Frontend Vitest** | `npm.cmd test` | **8 / 8 PASADAS** (3 archivos) | `progress.test.ts` (3), `AnimatedIcon.test.ts` (1) y `reports.test.js` (4 pruebas cubriendo los 5 reportes RF07 en Excel y PDF). |
 | **Frontend Build** | `npm.cmd run build` | **ÉXITO** (`tsc --noEmit && vite build`) | Verificación de tipos TS + bundle de producción en `frontend/dist/`. |
-| **Validación de scripts** | PowerShell AST + `javac --release 17` | **ÉXITO** | `PromoverAdmin.ps1`, `PromoteAdminTool.java`, `ProbarConcurrencia.ps1`, `PruebaConcurrenciaTiDB.java`. |
-| **Integración real TiDB** | Arranque `Iniciar.ps1` + consultas HTTP | **ÉXITO** | Hibernate `ddl-auto=validate` OK en `capacitacion_db` (`8.0.11-TiDB-v8.5.3-serverless`, `sslMode=VERIFY_IDENTITY`), `GET /api/offerings` = `HTTP 200` (3 cursos reales), CORS `http://localhost:4444`, cabeceras `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `GET /api/admin/reports/top-courses` sin sesión = `HTTP 401`. |
-| **Auditoría visual UI** | `impeccable detect` (commit `cd1cc26`) | **0 hallazgos** | Revisado en `375px`, `768px`, `1024px`, `1440px` y `1920px` (modo claro y oscuro). |
+| **Promoción primer ADMIN (RF08)** | `.\PromoverAdmin.ps1` sobre cuenta autorizada ID `1` (`s***@gmail.com`) | **ÉXITO** (`STUDENT -> ADMIN`) | `revision: 1 -> 2`, `version: 1 -> 2`, hash `BCrypt` (60 chars) conservado intacto, única cuenta modificada en `capacitacion_db`. |
+| **Concurrencia real TiDB — Nivel SQL** | `.\ProbarConcurrencia.ps1 -TestDbName "capacitacion_test"` | **ÉXITO** (`[200, 409]`, `1` activa) | Bloqueo pesimista `SELECT ... FOR UPDATE` en `8.0.11-TiDB-v8.5.3-serverless` (`TLS_AES_128_GCM_SHA256`), 0 sobrecupo, filas temporales limpiadas, `capacitacion_test` conservada. |
+| **Concurrencia real TiDB — Nivel REST E2E** | `backend-1.0.0.jar` (puerto temporal `8099` sobre `capacitacion_test`) + 2 hilos HTTP simultáneos `PUT /api/offerings/{id}/enrollment` | **ÉXITO** (`[200, 409]`, `1` activa, `5/5` reportes) | Hibernate `ddl-auto=validate` OK, `STUDENT -> 403`, revocación JWT `-> 401`, concurrencia HTTP real `[200, 409]`, `active_count=1`, `disponibles=0`, los 5 `/api/admin/reports/*` = `200`, limpieza temporal OK. |
+| **Integración en vivo (`capacitacion_db`)** | `Iniciar.ps1` + consultas HTTP | **ÉXITO** | `ddl-auto=validate` OK, `GET /api/offerings` = `HTTP 200` (3 cursos reales), CORS `http://localhost:4444`, cabeceras `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `/api/admin/reports/top-courses` sin sesión = `HTTP 401`. |
+| **Auditoría visual UI** | `impeccable detect frontend/src --json` | **0 hallazgos (`[]`)** | Identidad monocromática OpenLMS + Motion Design verificados en `http://localhost:4444/`. |
 
 ---
 
-## 2. Casos de prueba verificados (RF01–RF08)
+## 2. Evidencia de promoción administrativa segura (RF08)
 
-| ID | Requerimiento | Caso de prueba | Entrada / Acción | Resultado esperado y obtenido |
+Ejecutada con autorización expresa del propietario mediante `PromoverAdmin.ps1` (conexión TLS `sslMode=VERIFY_IDENTITY` + almacén `PKCS12`):
+
+- **Base destino:** `capacitacion_db` (tabla `cap_account`, exclusivamente `id = 1`).
+- **Cuenta autorizada:** `ID = 1` · Correo oculto `s***@gmail.com`.
+- **Antes:** `role = STUDENT`, `revision = 1`, `version = 1`.
+- **Después:** `role = ADMIN`, `revision = 2`, `version = 2`.
+- **Integridad comprobada (solo lectura):**
+  - `CAP_ACCOUNT_TOTAL = 1`, `CAP_ACCOUNT_ADMINS = 1` (ningún otro usuario afectado).
+  - `ID1_BCRYPT_PRESERVED = true` (hash BCrypt de 60 caracteres intacto; nunca impreso).
+  - `CAPACITACION_DB_CURSOS = 3`, `PARTICIPANTES = 0`, `INSCRIPCIONES = 0` (sin alteraciones adicionales).
+  - Sesiones JWT emitidas con `revision = 1` quedan revocadas automáticamente (`401`), exigiendo nuevo inicio de sesión en `http://localhost:4444/ingreso`.
+
+---
+
+## 3. Evidencia de prueba de concurrencia real en TiDB Cloud (`capacitacion_test`)
+
+Se creó la base de datos aislada `capacitacion_test` (8 tablas: `V1__platform.sql`, `participante`, `curso`, `inscripcion`, `V2__institution.sql`) sobre TiDB Cloud (`8.0.11-TiDB-v8.5.3-serverless`, cifrado `TLS_AES_128_GCM_SHA256`, `sslMode=VERIFY_IDENTITY`), **conservándola al finalizar** para futuras verificaciones y sin tocar `capacitacion_db`.
+
+### 3.1 Nivel SQL directo (`ProbarConcurrencia.ps1 -TestDbName "capacitacion_test"`)
+- **Alcance:** Valida el patrón transaccional pesimista (`SELECT ... FOR UPDATE` en `curso` e `inscripcion` + `INSERT INTO inscripcion`) con 2 conexiones JDBC simultáneas sincronizadas mediante `CyclicBarrier(2)` sobre un curso ficticio de `capacidad = 1`.
+- **Resultado real:**
+  - `Motor conectado: 8.0.11-TiDB-v8.5.3-serverless`
+  - `Resultados HTTP equivalentes: [200, 409]`
+  - `Inscripciones activas finales para curso de prueba (capacidad=1): 1` (**0 sobrecupo**)
+  - Limpieza automática de filas temporales verificada.
+
+### 3.2 Nivel servicio y endpoint REST real (`PUT /api/offerings/{id}/enrollment`)
+- **Alcance:** Valida la pila completa Spring Boot (`backend-1.0.0.jar` en puerto temporal `8099`, `DB_NAME=capacitacion_test`, `ddl-auto=validate`, Spring Security + CSRF + JWT + `InstitutionApi` + `InstitutionService` + `InstitutionRepo` + TiDB Cloud).
+- **Resultado real:**
+  - `SPRING_BOOT_8099_DDL_VALIDATE=OK (capacitacion_test)`
+  - `E2E_STUDENT_ADMIN_BLOCK=403` (protección real de rutas administrativas frente a `STUDENT`)
+  - `E2E_JWT_REVOCATION_ON_PROMOTE=401` (revocación inmediata del JWT previo al subir `revision`)
+  - `E2E_HTTP_CONCURRENCY_STATUSES=[200, 409]` (2 peticiones HTTP `PUT` simultáneas por 1 única vacante)
+  - `E2E_ACTIVE_ENROLLMENTS=1` (exactamente 1 inscripción `ACTIVA` en TiDB; `available-seats` reportó `"disponibles":0`, 0 sobrecupo)
+  - `E2E_TIDB_REPORTS_VERIFIED=5/5` (los cinco endpoints `/api/admin/reports/*` respondieron `HTTP 200` contra TiDB Cloud)
+  - `E2E_TEMP_CLEANUP=OK` (solo filas temporales eliminadas; `capacitacion_db` verificada intacta).
+
+---
+
+## 4. Casos de prueba verificados (RF01–RF08)
+
+| ID | Requerimiento | Caso de prueba | Entrada / Acción | Resultado real obtenido |
 | --- | --- | --- | --- | --- |
 | **CP-01** | RF08 | Acceso sin sesión a rutas protegidas | `GET /api/me`, `GET /api/admin/reports/top-courses` | `401 Unauthorized` + cabeceras `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`. **OK** |
 | **CP-02** | RF08 | Protección CSRF en escritura | `POST /api/register` sin `X-XSRF-TOKEN` | `403 Forbidden`. **OK** |
 | **CP-03** | RF08 | Prevención de escalamiento de privilegios | `POST /api/register` enviando `"role":"ADMIN"` | Cuenta creada con `"role":"STUDENT"` (`200`). **OK** |
-| **CP-04** | RF08 | Restricción de rutas administrativas | `STUDENT` llama `/api/admin/users`, `/participants`, `/enrollments` y los 5 `/admin/reports/*` | `403 Forbidden` en todos. **OK** |
+| **CP-04** | RF08 | Restricción de rutas administrativas | `STUDENT` llama `/api/admin/users`, `/participants`, `/enrollments` y los 5 `/admin/reports/*` | `403 Forbidden` (verificado en H2 y en TiDB `capacitacion_test`). **OK** |
 | **CP-05** | RF08 | Rate limiting en login | 16 intentos fallidos consecutivos en `POST /api/login` | Primeros 15 -> `401`; intento 16 -> `429 Too Many Requests`. **OK** |
 | **CP-06** | RF01 | Validación de DNI y fecha de nacimiento futura | `POST /api/participant` con `{}` y con `nacimiento: 2099-05-05` | `400 Bad Request`. **OK** |
 | **CP-07** | RF01 | Alta, duplicado y actualización propia de ficha | `POST /api/participant` (2 veces) + `PUT /api/participant` | `200`, `409 Conflict`, `200` reflejado en `GET /api/participant`. **OK** |
 | **CP-08** | RF02 | DNI inválido y proveedor deshabilitado | `POST /api/participant/dni` con `"123"` y `"12345678"` | `400` y `503 Service Unavailable`. **OK** |
 | **CP-09** | RF02 | Contrato del adaptador `IdentityService` | `MockRestServiceServer` (`404`, `429`, `500->502`, DNI distinto `->502`, `200`, throttle `429`) | Mapeo exacto en 3/3 pruebas unitarias. **OK** |
 | **CP-10** | RF03 / RF06 | Alta, estados `CERRADO`/`FINALIZADO` y validación de fechas | `POST/PUT /api/admin/offerings` con `fin < inicio`, `INACTIVO` directo, `CERRADO`, `FINALIZADO` | `400` en fechas inválidas e `INACTIVO` directo; `409` al inscribirse en `CERRADO` o `FINALIZADO`. **OK** |
-| **CP-11** | RF06 | Eliminación lógica y transiciones | `DELETE /api/admin/offerings/{id}`, intento `INACTIVO -> DISPONIBLE` y consulta catálogo público | `200` (pasa a `INACTIVO`), doble delete `409`, salto directo a `DISPONIBLE` `409`, oculto en catálogo público `GET /api/offerings`. **OK** |
+| **CP-11** | RF06 | Eliminación lógica y transiciones | `DELETE /api/admin/offerings/{id}`, intento `INACTIVO -> DISPONIBLE` y consulta catálogo público | `200` (`INACTIVO`), doble delete `409`, salto directo a `DISPONIBLE` `409`, oculto en catálogo público. **OK** |
 | **CP-12** | RF04 | Inscripción válida, duplicada y sin vacantes | Inscripción a curso con capacidad 1, repetición y segundo participante | `200` con `codigo` UUID, `409` duplicado, `409` sin vacantes. **OK** |
 | **CP-13** | RF04 / RF05 | Anulación, liberación de vacante y reinscripción | `PUT /api/admin/enrollments/{id}/cancel` (x2) + `PUT /api/offerings/1/enrollment` | `200`, `409` al repetir anulación, vacante disponible pasa a `1`, reinscripción `200` con nuevo código único. **OK** |
 | **CP-14** | RF05 | Filtro de participantes por curso | `GET /api/admin/participants?cursoId=1` y `?cursoId=2` | Retorna solo los inscritos en el curso indicado. **OK** |
-| **CP-15** | RF07 | Los 5 reportes REST + validación de rango | 5 endpoints `/api/admin/reports/*` + `desde > hasta` | `200` con datos consistentes y sin DNI en reporte general; `400` en rango invertido. **OK** |
-| **CP-16** | RF07 | Exportación Excel y PDF de los 5 reportes | `reports.test.js` (ExcelJS + jsPDF) | `.xlsx` legible con hoja `Resumen`, fila `TOTALES` y sin fórmulas (`=1+1` almacenado como texto); `.pdf` válido `%PDF-...%%EOF`. **OK** |
-| **CP-17** | RF04 | Concurrencia simultánea por última vacante (H2) | 2 hilos con `CyclicBarrier(2)` sobre curso con capacidad 1 | Resultados ordenados `[200, 409]`. **OK (entorno H2)** |
+| **CP-15** | RF07 | Los 5 reportes REST + validación de rango | 5 endpoints `/api/admin/reports/*` + `desde > hasta` | `200` en H2 y en TiDB Cloud (`capacitacion_test`), sin DNI en reporte general; `400` en rango invertido. **OK** |
+| **CP-16** | RF07 | Exportación Excel y PDF de los 5 reportes | `reports.test.js` (ExcelJS + jsPDF) | `.xlsx` legible con hoja `Resumen`, fila `TOTALES` y sin fórmulas (`=1+1` como texto); `.pdf` válido `%PDF-...%%EOF`. **OK** |
+| **CP-17** | RF04 | Concurrencia simultánea por última vacante | H2 (`ApiTest`) + TiDB Cloud `capacitacion_test` (SQL `ProbarConcurrencia.ps1` y HTTP E2E `PUT /api/offerings/{id}/enrollment`) | `[200, 409]` y exactamente `1` inscripción activa en todos los entornos (0 sobrecupo). **OK** |
 
 ---
 
-## 3. Pruebas pendientes de entorno/autorización externa
+## 5. Verificaciones pendientes
 
-1. **Concurrencia real sobre motor TiDB / MySQL aislado:**  
-   Las pruebas en H2 verifican la lógica de bloqueo pesimista, pero no sustituyen una prueba sobre el motor real. Se implementó y compiló la herramienta aislada [`ProbarConcurrencia.ps1`](../ProbarConcurrencia.ps1) + [`PruebaConcurrenciaTiDB.java`](../backend/scripts/PruebaConcurrenciaTiDB.java), que **bloquea automáticamente cualquier ejecución contra `capacitacion_db`**. Para ejecutarla una vez autorizada una base aislada (`capacitacion_test` o MySQL local):
-   ```powershell
-   .\ProbarConcurrencia.ps1 -TestDbName "capacitacion_test"
-   ```
-2. **Consulta real de DNI con proveedor autorizado (RF02):**  
-   Pendiente hasta contar con credenciales oficiales (`DNI_API_URL`, `DNI_API_TOKEN`, `DNI_API_ENABLED=true`).
-3. **Verificación UI del panel administrativo con sesión real en `capacitacion_db`:**  
-   Pendiente de autorización para promover la primera cuenta `ADMIN` mediante `PromoverAdmin.ps1` (ya validada completamente en `ApiTest`).
+1. **Capturas en navegador del panel administrativo en vivo:** Una vez que el administrador (ID `1`) vuelva a iniciar sesión en `http://localhost:4444/ingreso`, se verificará visualmente y se registrarán las evidencias del dashboard administrativo, gestión de cursos/participantes/inscripciones y descargas Excel/PDF desde la interfaz.
+2. **Consulta real de DNI con proveedor autorizado (RF02):** Pendiente hasta contar con credenciales oficiales (`DNI_API_URL`, `DNI_API_TOKEN`, `DNI_API_ENABLED=true`).
