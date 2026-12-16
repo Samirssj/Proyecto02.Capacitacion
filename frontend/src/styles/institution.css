@@ -1,9 +1,12 @@
-/* Floating Liquid Glass Header — estructura centrada y redondeada preservada */
+/* ==========================================================================
+   NIVEL 1 — LIQUID GLASS: Header flotante centrado y completamente redondeado
+   Estructura, posición, dimensiones y navegación preservadas intactas.
+   ========================================================================== */
 header {
   top: 12px;
   width: min(980px, 94%);
   margin: 16px auto 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 header nav {
@@ -15,28 +18,28 @@ header nav {
 header nav button:not(.primary) {
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 8px;
   min-width: 44px;
   color: var(--muted);
 }
 
 header nav button:not(.primary):hover {
-  background: var(--tint);
-  border-color: var(--line);
-  color: var(--blue);
+  background: var(--surface-hover);
+  border-color: var(--border);
+  color: var(--ink);
 }
 
 header nav a:not(.brand):not(.primary) {
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--ink);
   font-weight: 500;
 }
 
 header nav a:not(.brand):not(.primary):hover {
-  background: var(--tint);
-  color: var(--blue);
+  background: var(--surface-hover);
+  color: var(--ink);
 }
 
 @media (max-width: 540px) {
@@ -63,27 +66,34 @@ header nav a:not(.brand):not(.primary):hover {
   }
 }
 
-/* Superficies con formularios: mayor opacidad para máxima legibilidad */
-article:has(form) {
-  background: var(--surface);
-  box-shadow: var(--shadow-soft);
+/* ==========================================================================
+   NIVEL 3 — SOLID SURFACE: Formularios, tablas y paneles de datos densos
+   ========================================================================== */
+article:has(form),
+article:has(table),
+article.stack {
+  background: var(--solid-bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--solid-border);
+  box-shadow: var(--shadow-solid);
 }
 
-/* Titular principal: acento sólido limpio (sin gradient-text) */
+/* Titular principal con acento limpio (sin gradient-text) */
 h1 span {
   color: var(--blue);
 }
 
-/* Rótulo institucional discreto y minimalista */
+/* Rótulo institucional limpio */
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
   padding: 5px 12px;
   color: var(--muted);
-  background: var(--surface);
+  background: var(--surface-elevated);
   letter-spacing: 0.01em;
 }
 
@@ -92,7 +102,7 @@ h1 span {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--blue);
 }
 
 .hero {
@@ -129,7 +139,7 @@ h1 span {
 
 .filters input[type="search"],
 .filters select {
-  background: var(--surface);
+  background: var(--solid-bg);
   margin: 0;
   height: 48px;
   border-radius: 14px;
@@ -140,13 +150,20 @@ option {
   color: var(--ink);
 }
 
-/* Catálogo de cursos: tarjetas Light Glass serenas y bien jerarquizadas */
+/* ==========================================================================
+   NIVEL 2 — LIGHT GLASS: Tarjetas del catálogo de cursos
+   ========================================================================== */
 .offering {
   display: flex;
   flex-direction: column;
   padding: 24px;
-  backdrop-filter: blur(12px) saturate(120%);
-  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  background: var(--light-glass-bg);
+  backdrop-filter: var(--light-glass-blur);
+  -webkit-backdrop-filter: var(--light-glass-blur);
+  border: 1px solid var(--light-glass-border);
+  box-shadow:
+    var(--shadow-light-glass),
+    inset 0 1px 0 var(--light-glass-rim);
 }
 
 .offering h3 {
@@ -168,7 +185,7 @@ option {
   height: 48px;
   color: var(--blue);
   background: var(--tint);
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-subtle);
 }
 
 .details {
@@ -195,7 +212,7 @@ option {
 .seats {
   margin-top: 18px;
   padding-top: 14px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
   font-size: 14px;
 }
 
@@ -207,20 +224,23 @@ option {
 
 .seats a {
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--tint);
   color: var(--blue);
 }
 
 .seats a:hover {
   background: var(--tint-hover);
+  color: var(--blue-hover);
 }
 
-/* Franja de beneficios: más sobria para no competir con las tarjetas del catálogo */
+/* Superficies secundarias (beneficios): nivel sólido sobrio sin competir con el catálogo */
 .benefits article {
-  background: var(--surface-subtle);
+  background: var(--surface-secondary);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   box-shadow: none;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   padding: 22px;
 }
 
@@ -236,17 +256,19 @@ option {
 
 summary {
   cursor: pointer;
-  color: var(--blue);
+  color: var(--state-disponible);
   font-weight: 600;
 }
 
-/* Tablas y reportes */
+/* ==========================================================================
+   NIVEL 3 — SOLID SURFACE: Tablas y reportes administrativos
+   ========================================================================== */
 .scroll {
   overflow: auto;
   max-height: 60vh;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
+  border: 1px solid var(--solid-border);
+  border-radius: var(--radius-lg);
+  background: var(--solid-bg);
 }
 
 table {
@@ -258,13 +280,13 @@ table {
 
 td,
 th {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border);
   padding: 12px 14px;
   white-space: nowrap;
 }
 
 th {
-  background: var(--tint);
+  background: var(--surface-secondary);
   color: var(--ink);
   font-weight: 600;
   position: sticky;
@@ -273,7 +295,7 @@ th {
 }
 
 tbody tr:hover {
-  background: var(--surface-subtle);
+  background: var(--surface-hover);
 }
 
 caption {
@@ -283,11 +305,37 @@ caption {
   font-weight: 500;
 }
 
-/* Pestañas sin salto de layout */
+/* Pestañas administrativas sin salto de layout */
 button[aria-pressed="true"] {
   background: var(--tint);
   border-color: var(--blue);
   color: var(--blue);
+}
+
+/* Utilidades semánticas reutilizables (estados de curso e inscripción) */
+.status-disponible {
+  color: var(--state-disponible);
+  background: var(--sem-success-bg);
+}
+
+.status-cerrado {
+  color: var(--state-cerrado);
+  background: var(--surface-secondary);
+}
+
+.status-finalizado {
+  color: var(--state-finalizado);
+  background: var(--surface-secondary);
+}
+
+.status-activa {
+  color: var(--state-activa);
+  background: var(--sem-info-bg);
+}
+
+.status-anulada {
+  color: var(--state-anulada);
+  background: var(--sem-error-bg);
 }
 
 .stack,
