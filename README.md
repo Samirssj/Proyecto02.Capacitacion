@@ -1,139 +1,109 @@
-# Capacitación
+# Capacitación — Sistema Web de Registro e Inscripción Institucional
 
-Aplicación React y API Spring Boot 4.2.0. La compilación apunta a Java 17. El backend no crea ni actualiza el esquema. La prueba de integración inicializa únicamente H2 en memoria.
+> **Proyecto 02 · Semana 17 · Arquitectura de Software**  
+> Plataforma web institucional de registro de participantes, consulta de identidad por DNI (adaptador preparado), catálogo de cursos, inscripción con control de vacantes y concurrencia, gestión administrativa y generación de cinco reportes oficiales exportables a Excel (`.xlsx`) y PDF (`.pdf`).
 
-## Proyecto 02 · Semana 17 · Arquitectura de Software
+![Vista principal en modo oscuro](docs/evidencias/01-inicio-oscuro.png)
 
-La aplicación en ejecución utiliza exclusivamente capacitacion_db en TiDB Cloud. Las tablas institucionales curso, participante e inscripcion se consultan desde InstitutionRepo mediante Spring JDBC dentro de las transacciones del servicio. Las cuentas, el aula virtual y el progreso mantienen Spring Data JPA e Hibernate. El acceso utiliza cap_account con BCrypt, JWT en cookie HttpOnly y protección CSRF. La tabla usuario preexistente se conserva sin cambios y no otorga permisos.
+---
 
-El 16 de diciembre de 2026 se aplicó V2__institution.sql con autorización. La referencia participante.cuenta_id es opcional y única, y cap_course.capacity comienza en 30. Las capacidades institucionales se leen de curso.capacidad. **No ejecutes nuevamente V1 ni V2 en esta instancia.** La próxima migración será V3 con revisión y autorización previas. La validación de Hibernate cubre las entidades JPA. Verifica también GET /api/offerings para las consultas institucionales.
+## 1. Tecnologías y Arquitectura
 
-| Requisito | Recorrido |
-| --- | --- |
-| RF01 | Crear una cuenta en /registro, iniciar sesión y completar la ficha en /panel. El correo se toma de la cuenta. La ficha exige DNI de ocho dígitos, nombres, apellidos y celular. |
-| RF02 | Con proveedor habilitado y consentimiento, la consulta se dispara al ingresar los ocho dígitos. Sin proveedor, el ingreso es manual y no certifica identidad. |
-| RF03 y RF06 | Catálogo público con búsqueda, modalidad y vacantes. En /panel/gestion un administrador crea o edita cursos y puede cerrarlos conservando el historial. |
-| RF04 | Confirmar en el catálogo y revisar el código en Mis cursos. El curso debe estar disponible y no haber pasado su fecha final en Lima. La reserva y la edición de capacidad bloquean la misma fila del curso. Se rechazan duplicados, sobrecupos y reducciones por debajo de las inscripciones activas. |
-| RF05 | Gestión y reportes → Participantes permite buscar, consultar y corregir fichas. El correo de acceso y los roles se gestionan por separado. |
-| RF07 | En Gestión y reportes selecciona Cursos, Participantes o Inscripciones, filtra el listado y pulsa Excel o PDF. Solo se exportan las columnas visibles del listado filtrado, sin DNI. Protege los archivos descargados. |
-| RF08 | /ingreso autentica ambos roles. STUDENT no puede invocar las rutas /api/admin. ADMIN tiene acceso a Gestión y reportes y a Aula y roles. El registro público siempre crea STUDENT. |
+- **Frontend:** React 19, Vite 7, JavaScript (`.js`/`.jsx`) y TypeScript (`.ts`/`.tsx`), Motion (`motion/react`), Lucide React, Axios, ExcelJS, jsPDF + AutoTable, Vitest.
+- **Backend:** Java 17 (`--release 17`), Spring Boot 4.2.0, Spring Security, Spring Data JPA / Hibernate (`ddl-auto=validate`), Spring JDBC (`JdbcTemplate`), Bean Validation, JUnit 5.
+- **Base de datos:** TiDB Cloud Serverless (`8.0.11-TiDB-v8.5.3-serverless`, compatible con el protocolo MySQL) sobre TLS obligatorio (`sslMode=VERIFY_IDENTITY`) y truststore `PKCS12` (`ISRG Root X1`).
+- **Identidad visual:** Estética monocromática contemporánea inspirada en OpenLMS (`#111113` oscuro / `#F5F5F7` claro) con acentos estratégicos Electric Blue (`#0040FF`), Glassmorphism, Liquid Glass, Light Glass, Motion Design, portadas WebP locales y accesibilidad WCAG 2.2 AA (`prefers-reduced-motion`).
 
-### Activación de la consulta de DNI
+> **Nota de transparencia académica:** TiDB Cloud es una base de datos SQL distribuida compatible con MySQL, no MySQL Server. En el backend, las tablas de plataforma (`cap_account`, `cap_course`, `cap_lesson`, `cap_enrollment`, `cap_progress`) se gestionan con Spring Data JPA / Hibernate y las tablas institucionales (`participante`, `curso`, `inscripcion`) con Spring JDBC (`InstitutionRepo`) dentro de transacciones `@Transactional` con bloqueo `SELECT ... FOR UPDATE`.
 
-El adaptador de IdentityService está desactivado de forma predeterminada. Requiere un proveedor autorizado por la institución. Define DNI_API_URL y DNI_API_TOKEN en el entorno del proceso de Spring antes de iniciar. No introduzcas la clave en Vite, archivos versionados ni parámetros de URL. Iniciar.ps1 conserva las variables del entorno de la terminal.
+---
 
-El contrato previsto es POST HTTPS con Authorization Bearer, cuerpo JSON con el campo dni como texto de ocho dígitos y respuesta JSON con dni, nombres y apellidos. Si el proveedor usa otro contrato, adapta IdentityService antes de activarlo. Comprueba con el proveedor los permisos, la finalidad y el consentimiento. El endpoint interno POST /api/participant/dni requiere sesión y CSRF, limita solicitudes por cuenta y rechaza resultados de otro DNI. No se han enviado DNI a terceros.
+## 2. Requerimientos Funcionales (RF01–RF08)
 
-## Windows y PowerShell
+| Código | Funcionalidad | Estado |
+| --- | --- | --- |
+| **RF01** | Registro y edición de ficha de participantes (validaciones estrictas, unicidad de DNI, aislamiento por cuenta) | Implementado y verificado |
+| **RF02** | Consulta automática de DNI (`IdentityService`: `DNI_API_ENABLED`, `DNI_API_URL`, `DNI_API_TOKEN`, timeouts, throttling, manejo `404`/`429`/`502`/`503`) | Adaptador completo — Pendiente de proveedor autorizado |
+| **RF03** | Catálogo público de cursos desde TiDB Cloud con portadas WebP, búsqueda, modalidad, vacantes y estados | Implementado y verificado |
+| **RF04** | Inscripciones con control de vacantes, unicidad, código UUID, anulación, reinscripción y bloqueo pesimista `FOR UPDATE` (concurrencia `[200, 409]` verificada en TiDB `capacitacion_test`) | Implementado y verificado |
+| **RF05** | Administración de participantes (búsqueda, filtro por curso, consulta, edición y anulación de inscripciones) | Implementado y verificado |
+| **RF06** | Administración de cursos (CRUD, estados `DISPONIBLE`/`CERRADO`/`FINALIZADO`, eliminación lógica `INACTIVO` preservando historial) | Implementado y verificado |
+| **RF07** | Cinco reportes oficiales exportables a Excel (`.xlsx` sin fórmulas) y PDF (`.pdf`) con totales, filtros, fechas `es-PE` y sin DNI | Implementado y verificado |
+| **RF08** | Autenticación y autorización (`BCrypt`, JWT en cookie `HttpOnly` + `SameSite=Strict`, CSRF, rate limiting `429`, cabeceras HTTP, `PromoverAdmin.ps1`) | Implementado y verificado |
 
-Instala un JDK 17 desde [Adoptium](https://adoptium.net/temurin/releases/?version=17), [Maven 3.9](https://maven.apache.org/download.cgi) y [Node.js 24 LTS](https://nodejs.org/). Extrae Maven y ajusta las rutas de ejemplo en cada terminal o en las variables del usuario. Ejecuta desde la carpeta capacitacion.
+---
 
-```powershell
-$env:JAVA_HOME='C:\Herramientas\jdk-17'
-$env:Path="$env:JAVA_HOME\bin;C:\Herramientas\apache-maven-3.9.16\bin;$env:Path"
-java -version
-mvn -version
-node -v
-npm.cmd -v
-```
+## 3. Instalación y Ejecución Local (Windows / PowerShell)
 
-## TLS y entorno
+### Requisitos previos
+- JDK 17+ (`JAVA_HOME` configurado)
+- Apache Maven 3.9+
+- Node.js 24 LTS y `npm`
 
-En este equipo ya se generaron .env y tidb.p12. No los subas a Git. En otra copia ejecuta una sola vez lo siguiente.
-
+### 1) Configuración inicial TLS y secretos (una sola vez en equipo nuevo)
 ```powershell
 .\Preparar.ps1 -CA "$HOME\Downloads\isrgrootx1.pem"
 ```
+Genera `tidb.p12` (validando la huella SHA-256 de `ISRG Root X1`), crea `.env` a partir de `.env.example` y cifra los secretos localmente con Windows DPAPI en `.env.local.secrets`. **Nunca subas `.env`, `.env.local.secrets` ni `tidb.p12` a Git.**
 
-El script comprueba la huella SHA-256 de [ISRG Root X1](https://letsencrypt.org/documents/isrg-cp-cps-v6.0/), importa la CA pública y genera claves independientes para JWT y el almacén. Rechaza sobrescribir archivos. Para hacerlo manualmente, omite el script y usa estos comandos.
-
+### 2) Levantar Backend (puerto 8080)
 ```powershell
-Copy-Item .env.example .env
-keytool -printcert -file "$HOME\Downloads\isrgrootx1.pem"
-keytool -importcert -alias tidb-ca -file "$HOME\Downloads\isrgrootx1.pem" -storetype PKCS12 -keystore .\tidb.p12
-keytool -list -keystore .\tidb.p12 -storetype PKCS12
-```
-
-Verifica la huella antes de aceptar. En .env configura TIDB_TRUSTSTORE_URL como URI file:///C:/ruta/tidb.p12. Iniciar.ps1 da prioridad a las variables de entorno TIDB_PASSWORD, TIDB_TRUSTSTORE_PASSWORD y JWT_SECRET. Para las que falten usa el archivo local .env.local.secrets cifrado con DPAPI del usuario de Windows o solicita entrada oculta. Preparar.ps1 genera la clave del almacén y JWT_SECRET (48 bytes aleatorios en Base64). Si preparas todo manualmente, proporciona esos secretos mediante el entorno. Deja vacíos los campos secretos en .env y .env.example. No uses el prefijo VITE_ para secretos. Para cambiar la contraseña de TiDB, define TIDB_PASSWORD en el proceso antes de iniciar. JDBC exige VERIFY_IDENTITY y utiliza el PKCS12 sin recurrir al almacén del sistema.
-
-## Comprobar TiDB y preparar tablas
-
-Con el cliente MySQL instalado, abre una sesión que solicita la contraseña sin escribirla en el comando.
-
-```powershell
-mysql --host=gateway01.ap-northeast-1.prod.aws.tidbcloud.com --port=4000 --user=22fFcez4VehBzBF.root --password --ssl-mode=VERIFY_IDENTITY --ssl-ca="$HOME\Downloads\isrgrootx1.pem" capacitacion_db
-```
-
-```sql
-SELECT DATABASE(), CURRENT_USER(), VERSION();
-SHOW STATUS LIKE 'Ssl_cipher';
-SHOW TABLES LIKE 'cap_%';
-```
-
-Comprueba el esquema y que haya cifrado negociado. Revisa backend/src/main/resources/db/migration/V1__platform.sql con el responsable de la base. Si hay tablas coincidentes, compara definiciones y prepara una migración específica. Si faltan todas y autorizas la creación de las cinco tablas nuevas, desde el cliente iniciado en capacitacion ejecuta una sola vez
-
-```sql
-SOURCE backend/src/main/resources/db/migration/V1__platform.sql;
-```
-
-Registra versión, fecha y resultado. Si falla parcialmente revisa qué se aplicó antes de continuar. Mantén V1 inmutable tras su aplicación y usa V3 y siguientes para cambios revisados. Hibernate valida el esquema al arrancar. Usa una cuenta limitada a las tablas de la aplicación para operación habitual en vez de root.
-
-## Arranque
-
-En una terminal desde capacitacion ejecuta el script. Lee el entorno y llama a Maven. Espera a que el backend anuncie el arranque en http://localhost:8080.
-
-```powershell
+$env:FRONTEND_ORIGIN = "http://localhost:4444"
 .\Iniciar.ps1
 ```
 
-En otra terminal ejecuta
-
+### 3) Levantar Frontend (puerto 4444 — deja libre el 5173)
 ```powershell
-Set-Location frontend
+Set-Location .\frontend
 npm.cmd ci
-npm.cmd run dev
+.\node_modules\.bin\vite.cmd --port 4444 --strictPort
+```
+Abrir `http://localhost:4444` (modo claro y oscuro disponibles desde el header flotante).
+
+### 4) Promoción segura de administrador (sin contraseñas predeterminadas)
+```powershell
+.\PromoverAdmin.ps1 -Email "usuario@institucion.edu.pe" -DryRun
+.\PromoverAdmin.ps1 -Email "usuario@institucion.edu.pe"
 ```
 
-Abre http://localhost:5173 en ambos modos de color. Usa localhost de forma consistente. COOKIE_SECURE=false es exclusivo del desarrollo HTTP local. En producción usa HTTPS, COOKIE_SECURE=true, FRONTEND_ORIGIN exacto y VITE_API_URL con la ruta completa terminada en /api al compilar. Mantén ambos servicios en el mismo sitio para SameSite Strict. Configura el servidor web para devolver index.html al recargar rutas de React.
+---
 
-## Primer administrador y uso
-
-Registra tu cuenta. Un operador autorizado debe verificar la identidad y el ID antes de promover esa cuenta. Consulta por correo y sustituye los parámetros por valores comprobados en una consulta parametrizada.
-
-```sql
-SELECT id, email, role FROM cap_account WHERE email = ?;
-UPDATE cap_account SET role='ADMIN', revision=revision+1, version=version+1
-WHERE id=? AND email=? AND role='STUDENT';
-```
-
-Vuelve a iniciar sesión. En Aula y roles crea un borrador, añade lecciones y marca Publicado al guardar. En otra sesión de estudiante prueba la inscripción y el avance. Eliminar archiva el curso. Cambiar el rol invalida las sesiones de esa persona. Salir revoca todas las sesiones propias. El JWT expira en una hora.
-
-## Probar la API
+## 4. Pruebas y Compilación
 
 ```powershell
-$api='http://localhost:8080/api'
-Invoke-RestMethod "$api/courses"
-$csrf=Invoke-RestMethod "$api/csrf" -SessionVariable web
-$cred=Get-Credential -Message 'Correo y clave de la plataforma'
-$body=@{email=$cred.UserName;password=$cred.GetNetworkCredential().Password} | ConvertTo-Json
-Invoke-RestMethod "$api/login" -Method Post -WebSession $web -Headers @{'X-XSRF-TOKEN'=$csrf.token} -ContentType 'application/json' -Body $body
-Remove-Variable body,cred
-Invoke-RestMethod "$api/me" -WebSession $web
-```
-
-Solicita GET /api/csrf con la misma sesión antes de cada escritura y envía token en X-XSRF-TOKEN. POST /api/register añade name a los campos del login. POST /api/logout cierra la sesión. PUT /api/enroll/{curso} inscribe y PUT /api/enroll/{curso}/{leccion} marca avance. GET /api/admin/users requiere ADMIN. Las operaciones de cursos y lecciones están en Api.java bajo /api/admin/courses.
-
-## Pruebas y compilación
-
-```powershell
-Set-Location backend
+# Backend (JUnit 5 + empaquetado JAR ejecutable)
+Set-Location .\backend
 mvn test
-mvn package
+mvn package -DskipTests
+
+# Frontend (Vitest + TypeScript + bundle Vite)
 Set-Location ..\frontend
-npm.cmd ci
 npm.cmd test
 npm.cmd run build
+
+# Prueba aislada de concurrencia en TiDB/MySQL (bloqueada contra capacitacion_db)
+Set-Location ..
+.\ProbarConcurrencia.ps1 -TestDbName "capacitacion_test"
 ```
 
-ApiTest ejecuta solicitudes HTTP reales contra un puerto aleatorio y H2 con V1, las tablas de prueba institucionales y V2. El flujo verifica permisos, edición, dos solicitudes concurrentes por una vacante, inscripciones y progreso. Vitest comprueba progreso, lectura de Excel y estructura de PDF. Para verificar la base real, confirma que Hibernate valide el esquema al arrancar y que GET /api/courses devuelva HTTP 200. No vuelvas a aplicar V1 si ya están las cinco tablas. Antes de producción añade límites de intentos de acceso en el proxy, revisa las políticas de imágenes externas y mide el catálogo con el volumen previsto. Actualmente se carga completo.
+---
 
+## 5. Documentación Académica y Evidencias (`docs/`)
+
+| Documento | Contenido |
+| --- | --- |
+| [docs/01-especificacion-requerimientos.md](docs/01-especificacion-requerimientos.md) | Especificación RF01–RF08, RNF01–RNF08 y matriz de trazabilidad |
+| [docs/02-diagrama-casos-uso.md](docs/02-diagrama-casos-uso.md) | Diagrama de casos de uso UML (Mermaid) |
+| [docs/03-diagrama-clases.md](docs/03-diagrama-clases.md) | Diagrama de clases UML del backend real |
+| [docs/04-arquitectura-capas.md](docs/04-arquitectura-capas.md) | Arquitectura en capas y tabla de transparencia tecnológica |
+| [docs/05-modelo-entidad-relacion.md](docs/05-modelo-entidad-relacion.md) | Modelo entidad-relación de las 9 tablas reales |
+| [docs/06-base-datos-y-diccionario.md](docs/06-base-datos-y-diccionario.md) | Diccionario de datos, migraciones V1/V2 y TiDB vs MySQL Server |
+| [docs/07-api-rest.md](docs/07-api-rest.md) | Contrato completo de endpoints REST, roles y CSRF |
+| [docs/08-integracion-dni-rf02.md](docs/08-integracion-dni-rf02.md) | Guía de integración segura de proveedor autorizado de DNI (RF02) |
+| [docs/09-manual-tecnico-y-despliegue.md](docs/09-manual-tecnico-y-despliegue.md) | Manual técnico, TLS PKCS12 y `PromoverAdmin.ps1` |
+| [docs/10-manual-usuario.md](docs/10-manual-usuario.md) | Manual de usuario (Participante y Administrador) |
+| [docs/11-plan-y-evidencias-pruebas.md](docs/11-plan-y-evidencias-pruebas.md) | Plan y evidencias reales de pruebas funcionales, seguridad y concurrencia |
+| [docs/12-propuesta-carga-portadas.md](docs/12-propuesta-carga-portadas.md) | Propuesta técnica para carga administrativa de portadas (`V3`) |
+| [docs/13-plan-despliegue.md](docs/13-plan-despliegue.md) | Plan de despliegue en producción (Vercel + Spring Boot + TiDB Cloud) |
+| [docs/design-system.md](docs/design-system.md) | Sistema de diseño monocromático OpenLMS + Electric Blue `#0040FF` y licencias |
+| [docs/evidencias/](docs/evidencias/) | Capturas reales de escritorio/móvil, panel administrativo y muestras `.xlsx`/`.pdf` (datos ficticios) |

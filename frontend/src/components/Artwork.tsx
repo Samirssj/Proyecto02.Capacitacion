@@ -133,7 +133,8 @@ export function Artwork() {
                 : { x: plateOffsets[idx].x, y: plateOffsets[idx].y }
             }
           >
-            <motion.i
+            <motion.div
+              className="art-layer-float"
               animate={reduced ? undefined : { y: cfg.y }}
               transition={{
                 duration: cfg.duration,
@@ -142,29 +143,31 @@ export function Artwork() {
                 ease: "easeInOut",
               }}
             >
-              {idx === 3 && <span className="art-sheen" />}
-              {idx === 3 && (
-                <motion.span
-                  className="art-cap"
-                  style={reduced ? undefined : { x: capX, y: capY }}
-                  animate={
-                    reduced
-                      ? undefined
-                      : {
-                          y: [0, -4, 0],
-                          rotate: [0, 1.8, -1.2, 0],
-                        }
-                  }
-                  transition={{
-                    duration: 6.8,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                >
-                  <GraduationCap size="56%" strokeWidth={1.45} />
-                </motion.span>
-              )}
-            </motion.i>
+              <i>
+                {idx === 3 && <span className="art-sheen" />}
+                {idx === 3 && (
+                  <motion.span
+                    className="art-cap"
+                    style={reduced ? undefined : { x: capX, y: capY }}
+                    animate={
+                      reduced
+                        ? undefined
+                        : {
+                            y: [0, -4, 0],
+                            rotate: [0, 1.8, -1.2, 0],
+                          }
+                    }
+                    transition={{
+                      duration: 6.8,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                  >
+                    <GraduationCap size="56%" strokeWidth={1.45} />
+                  </motion.span>
+                )}
+              </i>
+            </motion.div>
           </motion.div>
         ))}
 

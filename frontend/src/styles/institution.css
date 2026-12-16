@@ -324,15 +324,21 @@ option {
   z-index: 1;
 }
 
-.tile-glass {
+.course-cover .tile-glass {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: rgba(17, 17, 19, 0.72);
+  background: rgba(17, 17, 19, 0.74);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.16);
   color: #f5f5f7;
+}
+
+.offering:hover .course-cover .tile-glass,
+.offering:focus-within .course-cover .tile-glass {
+  background: rgba(17, 17, 19, 0.88);
+  border-color: var(--electric-border);
 }
 
 .cover-badge {

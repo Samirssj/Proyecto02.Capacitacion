@@ -75,3 +75,22 @@ Reservados exclusivamente para comunicar estados funcionales e información crí
 - **Jerarquía:** `h1: clamp(38px, 5.5vw, 68px)` (`-0.038em`), `h2: clamp(26px, 3.6vw, 36px)`, `h3: 21px`, cuerpo `16px/1.6`, metadatos y tablas `14px` con `font-variant-numeric: tabular-nums`.
 - **Radios:** `--radius-sm: 10px`, `--radius-md: 12px`, `--radius-lg: 16px`, `--radius-xl: 20px`, `--radius-pill: 999px`.
 - **Transiciones:** `--transition-fast: 160ms ease`, `--transition-base: 220ms ease`; respeto completo a `prefers-reduced-motion` y `forced-colors`.
+
+---
+
+## 5. Acento Electric Blue (`#0040FF`), Motion Design y Licencias de Recursos
+
+- **Uso estratégico de Electric Blue (`#0040FF`):**
+  - Tokens: `--electric: #0040FF`, `--electric-soft`, `--electric-border`, `--electric-glow`.
+  - Aplicado exclusivamente a reflejos Electric Glass de borde en tarjetas de cursos, barra indicadora de ocupación de vacantes (`.seat-meter-fill`), anillo de foco (`:focus-visible`) y trazos de énfasis en ilustraciones de estado (`StateIllustration.tsx`), preservando la base monocromática OpenLMS (`#111113` / `#F5F5F7`).
+- **Motion Design (`motion` `^12.23.0` + `lucide-react`):**
+  - Hero 3D interactivo (`Artwork.tsx`) con 4 capas flotantes independientes, parallax de cursor, reflejo de cristal y versión estática automática bajo `prefers-reduced-motion`.
+  - Iconografía temática animada (`AnimatedIcon.tsx`) para Programación, Ciberseguridad, Bases de Datos, Inteligencia Artificial y Redes, activada únicamente al entrar en pantalla, en hover o foco.
+  - Indicadores activos animados (`layoutId`) en header flotante y menú lateral del panel, además de transición Sol/Luna.
+- **Procedencia y licencias de recursos visuales locales:**
+  - `frontend/public/covers/cur001-programacion.webp` (`960×540`, ~26 KB) — Obra original generada para el proyecto (sin texto, libre de derechos de terceros).
+  - `frontend/public/covers/cur002-ciberseguridad.webp` (`960×540`, ~19 KB) — Obra original generada para el proyecto.
+  - `frontend/public/covers/cur003-bases-de-datos.webp` (`960×540`, ~14 KB) — Obra original generada para el proyecto.
+  - `frontend/public/covers/cover-default.webp` (`960×540`, ~30 KB) — Obra original generada para cursos nuevos o de respaldo (`onError`).
+  - `frontend/src/components/StateIllustration.tsx` y `AnimatedIcon.tsx` — Ilustraciones vectoriales SVG propias desarrolladas para el proyecto.
+  - Iconografía de interfaz: `lucide-react` (licencia ISC).

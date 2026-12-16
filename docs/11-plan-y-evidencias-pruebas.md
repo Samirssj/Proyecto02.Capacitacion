@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | **Backend JUnit 5** | `mvn -o -B test` | **4 / 4 PASADAS** (`BUILD SUCCESS`) | `ApiTest` (flujo integral RF01–RF08 + seguridad + concurrencia H2) e `IdentityServiceTest` (3 pruebas de contrato RF02). |
 | **Backend Build JAR** | `mvn -B package -DskipTests` | **ÉXITO** (`backend-1.0.0.jar`) | Compilación `--release 17` y empaquetado Spring Boot 4.2.0. |
-| **Frontend Vitest** | `npm.cmd test` | **8 / 8 PASADAS** (3 archivos) | `progress.test.ts` (3), `AnimatedIcon.test.ts` (1) y `reports.test.js` (4 pruebas cubriendo los 5 reportes RF07 en Excel y PDF). |
+| **Frontend Vitest** | `npm.cmd test` | **9 / 9 PASADAS** (4 archivos) | `progress.test.ts` (3), `CourseCover.test.ts` (1), `AnimatedIcon.test.ts` (1) y `reports.test.js` (4 pruebas cubriendo los 5 reportes RF07 en Excel y PDF). |
 | **Frontend Build** | `npm.cmd run build` | **ÉXITO** (`tsc --noEmit && vite build`) | Verificación de tipos TS + bundle de producción en `frontend/dist/`. |
 | **Promoción primer ADMIN (RF08)** | `.\PromoverAdmin.ps1` sobre cuenta autorizada ID `1` (`s***@gmail.com`) | **ÉXITO** (`STUDENT -> ADMIN`) | `revision: 1 -> 2`, `version: 1 -> 2`, hash `BCrypt` (60 chars) conservado intacto, única cuenta modificada en `capacitacion_db`. |
 | **Concurrencia real TiDB — Nivel SQL** | `.\ProbarConcurrencia.ps1 -TestDbName "capacitacion_test"` | **ÉXITO** (`[200, 409]`, `1` activa) | Bloqueo pesimista `SELECT ... FOR UPDATE` en `8.0.11-TiDB-v8.5.3-serverless` (`TLS_AES_128_GCM_SHA256`), 0 sobrecupo, filas temporales limpiadas, `capacitacion_test` conservada. |
@@ -85,7 +85,28 @@ Se creó la base de datos aislada `capacitacion_test` (8 tablas: `V1__platform.s
 
 ---
 
-## 5. Verificaciones pendientes
+## 5. Evidencias visuales y archivos de muestra (`docs/evidencias/`)
 
-1. **Capturas en navegador del panel administrativo en vivo:** Una vez que el administrador (ID `1`) vuelva a iniciar sesión en `http://localhost:4444/ingreso`, se verificará visualmente y se registrarán las evidencias del dashboard administrativo, gestión de cursos/participantes/inscripciones y descargas Excel/PDF desde la interfaz.
-2. **Consulta real de DNI con proveedor autorizado (RF02):** Pendiente hasta contar con credenciales oficiales (`DNI_API_URL`, `DNI_API_TOKEN`, `DNI_API_ENABLED=true`).
+Generadas en navegador real (Chrome headless sobre entorno aislado `capacitacion_test` con datos 100% ficticios, `CONSOLE_ERRORS = []`, desbordamiento móvil `375px = 0px`, `STUDENT_SEES_ADMIN_LINK = false`, y los 5 reportes verificados con `hasTotals = true`):
+
+| Archivo | Evidencia cubierta |
+| --- | --- |
+| [01-inicio-oscuro.png](evidencias/01-inicio-oscuro.png) | Página principal en modo oscuro (`#111113`), hero 3D interactivo, header flotante y catálogo con portadas WebP |
+| [02-inicio-claro.png](evidencias/02-inicio-claro.png) | Página principal en modo claro (`#F5F5F7`) y tarjetas con acento Electric Blue `#0040FF` |
+| [03-catalogo-movil-375.png](evidencias/03-catalogo-movil-375.png) | Vista responsive móvil (`375px`, 0 px de desbordamiento horizontal) |
+| [04-inicio-sesion.png](evidencias/04-inicio-sesion.png) | Pantalla de inicio de sesión (`/ingreso`) |
+| [05-panel-participante-inscripcion.png](evidencias/05-panel-participante-inscripcion.png) | Panel del participante (`Mis cursos`) e inscripción confirmada con constancia UUID |
+| [06-perfil-participante.png](evidencias/06-perfil-participante.png) | Ficha personal del participante (`/panel/perfil`, DNI parcialmente enmascarado) |
+| [07-admin-cursos.png](evidencias/07-admin-cursos.png) | Panel administrativo — Gestión de cursos (`CUR001`–`CUR003`) |
+| [08-admin-participantes.png](evidencias/08-admin-participantes.png) | Panel administrativo — Gestión de participantes, buscador y filtro por curso |
+| [09-admin-inscripciones.png](evidencias/09-admin-inscripciones.png) | Panel administrativo — Gestión de inscripciones y acción `Anular` |
+| [10-admin-reportes-vacantes.png](evidencias/10-admin-reportes-vacantes.png) | Panel administrativo — Selector de los 5 reportes RF07, tabla y fila `TOTALES` |
+| [muestra-reporte-vacantes.xlsx](evidencias/muestra-reporte-vacantes.xlsx) | Archivo Excel real exportado (7,955 bytes, sin fórmulas, hoja `Resumen`, datos ficticios) |
+| [muestra-reporte-vacantes.pdf](evidencias/muestra-reporte-vacantes.pdf) | Archivo PDF real exportado (13,574 bytes, `%PDF-1.3`, cabecera y `TOTALES`, datos ficticios) |
+
+---
+
+## 6. Verificaciones pendientes
+
+1. **Consulta real de DNI con proveedor autorizado (RF02):** Pendiente hasta contar con credenciales oficiales (`DNI_API_URL`, `DNI_API_TOKEN`, `DNI_API_ENABLED=true`).
+2. **Publicación en repositorio remoto GitHub (Entregable 14):** Repositorio local limpio y auditado sin secretos; pendiente de URL y autorización explícita para `git push`.
