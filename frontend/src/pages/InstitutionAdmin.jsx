@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { api, message } from "../services/api";
 import { usePlatform } from "../contexts/Platform";
 import { Person } from "../components/Person";
+import { StateIllustration } from "../components/StateIllustration";
 import { formatReportDate, reportFile } from "../services/reports";
 
 const DATE_FIELDS = new Set([
@@ -563,9 +564,37 @@ export function InstitutionAdmin() {
           </div>
           {error && <p role="alert">{error}</p>}
           {loading ? (
-            <div className="skeleton" />
+            <StateIllustration
+              kind="loading"
+              compact
+              title="Cargando datos desde TiDB Cloud"
+              description="Consultando registros actualizados…"
+            />
           ) : !rows.length ? (
-            <p>Sin resultados</p>
+            <StateIllustration
+              kind="empty-report"
+              title="Sin registros para mostrar"
+              description={
+                query || courseFilter || dateFrom || dateTo
+                  ? "No hay coincidencias con los filtros aplicados actualmente."
+                  : "Todavía no existen registros en esta vista."
+              }
+              action={
+                query || courseFilter || dateFrom || dateTo ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      search("");
+                      setCourseFilter("");
+                      setDateFrom("");
+                      setDateTo("");
+                    }}
+                  >
+                    Limpiar filtros
+                  </button>
+                ) : undefined
+              }
+            />
           ) : (
             <div className="scroll" tabIndex={0}>
               <table>

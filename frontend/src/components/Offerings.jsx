@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Clock3, ArrowUpRight, Search } from "lucide-react";
+import { CalendarDays, Clock3, ArrowUpRight, Search, CheckCircle2 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { usePlatform } from "../contexts/Platform";
 import { api } from "../services/api";
-import { AnimatedIcon, resolveCourseIcon } from "./AnimatedIcon";
+import { CourseCover } from "./CourseCover";
+import { StateIllustration } from "./StateIllustration";
 
 const date = (s) =>
   s
@@ -34,7 +35,10 @@ function OfferingCard({ c, index, user, profile, busy, run, reload }) {
   }, []);
 
   const left = Math.max(0, c.capacidad - c.ocupadas);
-  const variant = resolveCourseIcon(c.nombre, c.codigo);
+  const ratio =
+    c.capacidad > 0
+      ? Math.min(100, Math.round((Math.min(c.ocupadas, c.capacidad) / c.capacidad) * 100))
+      : 0;
   const closedOrFinished =
     c.vencido || c.estado === "FINALIZADO" || c.estado === "CERRADO";
   const iconActive = hovered || focused || introActive;
@@ -47,8 +51,8 @@ function OfferingCard({ c, index, user, profile, busy, run, reload }) {
     cardRef.current.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
     cardRef.current.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
     setTilt({
-      rx: (0.5 - py) * 4.2,
-      ry: (px - 0.5) * 4.8,
+      rx: (0.5 - py) * 3.8,
+      ry: (px - 0.5) * 4.2,
     });
   }
 
@@ -81,7 +85,11 @@ function OfferingCard({ c, index, user, profile, busy, run, reload }) {
       }
       whileTap={reduced ? undefined : { scale: 0.99 }}
       transition={{
-        opacity: { duration: 0.36, delay: Math.min(index * 0.06, 0.24), ease: [0.22, 1, 0.36, 1] },
+        opacity: {
+          duration: 0.36,
+          delay: Math.min(index * 0.06, 0.24),
+          ease: [0.22, 1, 0.36, 1],
+        },
         y: { type: "spring", stiffness: 320, damping: 26 },
         rotateX: { type: "spring", stiffness: 260, damping: 24 },
         rotateY: { type: "spring", stiffness: 260, damping: 24 },
@@ -98,82 +106,118 @@ function OfferingCard({ c, index, user, profile, busy, run, reload }) {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
       }}
     >
-      <div className="row">
-        <div className="tile">
-          <AnimatedIcon variant={variant} active={iconActive} size={26} />
-        </div>
-        <small>
-          {c.modalidad} · {c.codigo}
-        </small>
-      </div>
-      <h3>{c.nombre}</h3>
-      <p>{c.descripcion}</p>
-      <div className="details">
-        <div>
-          <CalendarDays />
-          {date(c.inicio)} – {date(c.fin)}
-        </div>
-        <div>
-          <Clock3 />
-          {c.horario || "Horario por confirmar"}
-        </div>
-      </div>
-      <div className="row seats">
-        <strong>
-          {left} de {c.capacidad} vacantes
-        </strong>
-        {c.comprobante ? (
-          <details>
-            <summary>Inscripción confirmada</summary>
-            <p>Código de inscripción · {c.comprobante}</p>
-          </details>
-        ) : closedOrFinished || left <= 0 ? (
+      <CourseCover
+        code={c.codigo}
+        name={c.nombre}
+        modality={c.modalidad}
+        active={iconActive}
+        eager={index < 3}
+      />
+      <div className="offering-body">
+        <div className="row offering-meta">
+          <small>
+            {c.modalidad} · {c.codigo}
+          </small>
           <small
             className={
-              c.vencido || c.estado === "FINALIZADO"
-                ? "status-finalizado"
-                : "status-cerrado"
+              closedOrFinished
+                ? c.vencido || c.estado === "FINALIZADO"
+                  ? "status-pill status-finalizado"
+                  : "status-pill status-cerrado"
+                : left <= 0
+                  ? "status-pill status-cerrado"
+                  : "status-pill status-disponible"
             }
           >
             {c.vencido || c.estado === "FINALIZADO"
               ? "Finalizado"
               : c.estado === "CERRADO"
                 ? "Cerrado"
-                : "Sin vacantes"}
+                : left <= 0
+                  ? "Sin vacantes"
+                  : "Disponible"}
           </small>
-        ) : !user || !profile.person.id ? (
-          <Link
-            className="action-link"
-            to={user ? "/panel/perfil" : "/registro"}
-          >
-            {user ? "Completar ficha" : "Inscribirme"}
-            <ArrowUpRight className="action-arrow" size={18} />
-          </Link>
-        ) : (
-          <button
-            className="action-link"
-            disabled={busy}
-            onClick={async () => {
-              if (
-                confirm("¿Confirmar inscripción en " + c.nombre + "?") &&
-                !(await run(
-                  () => api.put("/offerings/" + c.id + "/enrollment"),
-                  "Inscripción confirmada",
-                ))
-              )
-                reload();
-            }}
-          >
-            Inscribirme <ArrowUpRight className="action-arrow" size={18} />
-          </button>
-        )}
+        </div>
+        <h3>{c.nombre}</h3>
+        <p>{c.descripcion}</p>
+        <div className="details">
+          <div>
+            <CalendarDays />
+            {date(c.inicio)} – {date(c.fin)}
+          </div>
+          <div>
+            <Clock3 />
+            {c.horario || "Horario por confirmar"}
+          </div>
+        </div>
+        <div className="seat-meter" aria-hidden="true">
+          <div className="seat-meter-fill" style={{ width: `${ratio}%` }} />
+        </div>
+        <div className="row seats">
+          <strong>
+            {left} de {c.capacidad} vacantes
+          </strong>
+          {c.comprobante ? (
+            <details className="confirmed-box">
+              <summary>
+                <CheckCircle2 size={15} /> Inscripción confirmada
+              </summary>
+              <StateIllustration
+                kind="enrollment-confirmed"
+                compact
+                title="Constancia registrada"
+                description={"Código · " + c.comprobante}
+              />
+            </details>
+          ) : closedOrFinished || left <= 0 ? (
+            <small
+              className={
+                c.vencido || c.estado === "FINALIZADO"
+                  ? "status-finalizado"
+                  : "status-cerrado"
+              }
+            >
+              {c.vencido || c.estado === "FINALIZADO"
+                ? "Finalizado"
+                : c.estado === "CERRADO"
+                  ? "Cerrado"
+                  : "Sin vacantes"}
+            </small>
+          ) : !user || !profile.person.id ? (
+            <Link
+              className="action-link"
+              to={user ? "/panel/perfil" : "/registro"}
+            >
+              {user ? "Completar ficha" : "Inscribirme"}
+              <ArrowUpRight className="action-arrow" size={18} />
+            </Link>
+          ) : (
+            <button
+              className="action-link"
+              disabled={busy}
+              onClick={async () => {
+                if (
+                  confirm("¿Confirmar inscripción en " + c.nombre + "?") &&
+                  !(await run(
+                    () => api.put("/offerings/" + c.id + "/enrollment"),
+                    "Inscripción confirmada",
+                  ))
+                )
+                  reload();
+              }}
+            >
+              Inscribirme <ArrowUpRight className="action-arrow" size={18} />
+            </button>
+          )}
+        </div>
       </div>
     </motion.article>
   );
 }
 
 export function Offerings({ mine = false }) {
-  const { user, profile, offerings, busy, run, error, reload } = usePlatform();
+  const { user, profile, offerings, busy, run, error, loading, reload } =
+    usePlatform();
   const [search, setSearch] = useState("");
   const [mode, setMode] = useState("");
 
@@ -187,13 +231,28 @@ export function Offerings({ mine = false }) {
         .includes(search.trim().toLowerCase()),
   );
 
-  if (error)
+  if (loading && !offerings.length) {
     return (
-      <article role="alert">
-        {error}
-        <button onClick={reload}>Reintentar</button>
-      </article>
+      <StateIllustration
+        kind="loading"
+        title="Cargando catálogo institucional"
+        description="Consultando los cursos disponibles y vacantes actuales."
+      />
     );
+  }
+
+  if (error) {
+    return (
+      <StateIllustration
+        kind="connection-error"
+        title="No se pudo conectar con el catálogo"
+        description={error}
+        action={<button onClick={reload}>Reintentar</button>}
+      />
+    );
+  }
+
+  const hasFilters = Boolean(search.trim() || mode);
 
   return (
     <>
@@ -221,13 +280,42 @@ export function Offerings({ mine = false }) {
           </select>
         </div>
       )}
-      {!list.length && (
-        <p role="status">
-          {mine
-            ? "Todavía no tienes inscripciones institucionales."
-            : "No se encontraron cursos."}
-        </p>
-      )}
+      {!list.length &&
+        (mine ? (
+          <StateIllustration
+            kind="empty-courses"
+            title="Aún no tienes inscripciones institucionales"
+            description="Explora el catálogo disponible y reserva tu vacante en el curso que necesites."
+            action={
+              <Link className="primary" to="/panel">
+                Explorar catálogo
+              </Link>
+            }
+          />
+        ) : (
+          <StateIllustration
+            kind="empty-search"
+            title="No se encontraron cursos"
+            description={
+              hasFilters
+                ? "No hay cursos que coincidan con la búsqueda o modalidad seleccionada."
+                : "Por el momento no hay cursos disponibles para inscripción."
+            }
+            action={
+              hasFilters ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setMode("");
+                  }}
+                >
+                  Limpiar filtros
+                </button>
+              ) : undefined
+            }
+          />
+        ))}
       <div className="cards">
         {list.map((c, index) => (
           <OfferingCard

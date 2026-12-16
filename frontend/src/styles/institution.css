@@ -237,7 +237,7 @@ option {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 24px;
+  padding: 0;
   background: var(--light-glass-bg);
   backdrop-filter: var(--light-glass-blur);
   -webkit-backdrop-filter: var(--light-glass-blur);
@@ -255,25 +255,187 @@ option {
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
+  z-index: 2;
   background: radial-gradient(
-    280px circle at var(--mx, 50%) var(--my, 0%),
-    rgba(255, 255, 255, 0.28),
+    300px circle at var(--mx, 50%) var(--my, 0%),
+    var(--electric-glow),
     transparent 65%
   );
   transition: opacity 220ms ease;
 }
 
-[data-theme="dark"] .offering::before {
-  background: radial-gradient(
-    280px circle at var(--mx, 50%) var(--my, 0%),
-    rgba(255, 255, 255, 0.08),
-    transparent 65%
-  );
-}
-
 .offering:hover::before,
 .offering:focus-within::before {
   opacity: 1;
+}
+
+.offering:hover {
+  border-color: var(--electric-border);
+}
+
+.course-cover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #111113;
+  border-bottom: 1px solid var(--border);
+}
+
+.course-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0.01;
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 280ms ease;
+}
+
+.course-cover-img.is-loaded {
+  opacity: 1;
+}
+
+.offering:hover .course-cover-img,
+.offering:focus-within .course-cover-img {
+  transform: scale(1.038);
+}
+
+.course-cover-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(17, 17, 19, 0.72) 0%,
+    rgba(17, 17, 19, 0.14) 48%,
+    rgba(17, 17, 19, 0.06) 100%
+  );
+  pointer-events: none;
+}
+
+.course-cover-overlay {
+  position: absolute;
+  inset: auto 14px 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 1;
+}
+
+.tile-glass {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(17, 17, 19, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f5f5f7;
+}
+
+.cover-badge {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(17, 17, 19, 0.74);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f5f5f7;
+}
+
+.offering-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 20px 22px 22px;
+}
+
+.offering-meta {
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.status-pill {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.seat-meter {
+  height: 4px;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--surface-secondary);
+  overflow: hidden;
+  margin-top: 14px;
+}
+
+.seat-meter-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ink), var(--electric));
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.confirmed-box summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 28px 20px;
+  border-radius: var(--radius-xl);
+  background: var(--solid-bg);
+  border: 1px solid var(--border);
+  margin: 12px 0;
+}
+
+.state-box-compact {
+  flex-direction: row;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+}
+
+.state-box-compact .state-svg {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+
+.state-copy strong {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.state-copy p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.state-action {
+  margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .offering:hover .course-cover-img,
+  .offering:focus-within .course-cover-img {
+    transform: none;
+  }
 }
 
 .offering:hover .tile,
@@ -309,7 +471,7 @@ option {
 }
 
 .offering h3 {
-  margin: 20px 0 6px;
+  margin: 8px 0 6px;
   line-height: 1.22;
 }
 

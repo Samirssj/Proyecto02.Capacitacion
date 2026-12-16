@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePlatform } from "../contexts/Platform";
 import { api } from "../services/api";
+import { StateIllustration } from "./StateIllustration";
 
 function maxBirthDate() {
   const d = new Date();
@@ -173,6 +174,14 @@ export function Person({ record = null, after = () => {} }) {
         )}
       </div>
       <p>{record ? record.correo : user.email}</p>
+      {!record && !person.id && (
+        <StateIllustration
+          kind="profile-empty"
+          compact
+          title="Completa tu ficha institucional"
+          description="Necesitas registrar tus datos personales una sola vez para inscribirte en los cursos disponibles."
+        />
+      )}
       <label>
         DNI *
         <input

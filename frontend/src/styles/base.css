@@ -31,8 +31,12 @@
   --primary-border: rgba(0, 0, 0, 0.15);
   --tint: rgba(235, 235, 240, 0.85);
   --tint-hover: rgba(222, 222, 230, 0.95);
-  --focus-ring: #1d1d1f;
-  --selection-bg: rgba(29, 29, 31, 0.14);
+  --focus-ring: #0040ff;
+  --electric: #0040ff;
+  --electric-soft: rgba(0, 64, 255, 0.14);
+  --electric-border: rgba(0, 64, 255, 0.28);
+  --electric-glow: rgba(0, 64, 255, 0.12);
+  --selection-bg: rgba(0, 64, 255, 0.14);
 
   /* Bordes neutros */
   --border: rgba(0, 0, 0, 0.08);
@@ -139,8 +143,12 @@
   --primary-border: rgba(255, 255, 255, 0.4);
   --tint: rgba(36, 36, 41, 0.78);
   --tint-hover: rgba(52, 52, 60, 0.9);
-  --focus-ring: rgba(245, 245, 247, 0.85);
-  --selection-bg: rgba(245, 245, 247, 0.2);
+  --focus-ring: #4d7dff;
+  --electric: #0040ff;
+  --electric-soft: rgba(0, 64, 255, 0.22);
+  --electric-border: rgba(77, 125, 255, 0.36);
+  --electric-glow: rgba(0, 64, 255, 0.24);
+  --selection-bg: rgba(0, 64, 255, 0.26);
 
   /* Bordes neutros */
   --border: rgba(255, 255, 255, 0.09);
