@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { api, message } from "../services/api";
+import { BrandLogo } from "../components/BrandLogo";
 import type { Course, User, Offering } from "../types";
 import axios from "axios";
 type Platform = {
@@ -110,8 +111,10 @@ export function Provider({ children }: { children: ReactNode }) {
       {ready ? (
         children
       ) : (
-        <div className="skeleton" role="status">
-          Cargando…
+        <div className="app-splash" role="status" aria-live="polite">
+          <BrandLogo size={56} animated />
+          <strong>Capacitación</strong>
+          <span>Cargando plataforma…</span>
         </div>
       )}
       {toast && (

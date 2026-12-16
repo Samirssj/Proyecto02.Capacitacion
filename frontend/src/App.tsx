@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Routes, Route, Navigate } from "react-router-dom";
-import { GraduationCap, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
+import { BrandLogo } from "./components/BrandLogo";
 import { Provider, usePlatform } from "./contexts/Platform";
 import { Home } from "./pages/Home";
 import { Auth } from "./pages/Auth";
@@ -45,7 +46,7 @@ function Navigation() {
       <nav>
         <Link className="brand" to="/">
           <span className="brand-icon" aria-hidden="true">
-            <GraduationCap size={22} />
+            <BrandLogo size={38} />
           </span>
           Capacitación
         </Link>

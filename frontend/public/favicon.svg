@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    .p1 { fill: #D8D8DF; stroke: rgba(29,29,31,0.22); }
+    .p2 { fill: #FFFFFF; stroke: rgba(0,64,255,0.52); }
+    .cap { fill: #1D1D1F; stroke: #1D1D1F; }
+    .cap-stroke { stroke: #1D1D1F; }
+    .accent { stroke: #0040FF; }
+    .accent-fill { fill: #0040FF; }
+    @media (prefers-color-scheme: dark) {
+      .p1 { fill: #23232A; stroke: rgba(255,255,255,0.18); }
+      .p2 { fill: #2E2E38; stroke: rgba(77,125,255,0.72); }
+      .cap { fill: #F5F5F7; stroke: #F5F5F7; }
+      .cap-stroke { stroke: #F5F5F7; }
+      .accent { stroke: #4D7DFF; }
+      .accent-fill { fill: #4D7DFF; }
+    }
+  </style>
+  <path class="p1" d="M32 58 8 44.5 32 31l24 13.5L32 58Z" stroke-width="2" stroke-linejoin="round"/>
+  <path class="p2" d="M32 48 8 34.5 32 21l24 13.5L32 48Z" stroke-width="2" stroke-linejoin="round"/>
+  <path class="cap" d="M32 10 13 19.5 32 29l19-9.5L32 10Z" stroke-width="1.6" stroke-linejoin="round"/>
+  <path class="cap-stroke" d="M21 24.5v8.2c0 2.6 5 5.3 11 5.3s11-2.7 11-5.3v-8.2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="accent" d="M49 20.5v10.5" stroke-width="2.8" stroke-linecap="round"/>
+  <circle class="accent-fill" cx="49" cy="33" r="2.8"/>
+</svg>

@@ -2,6 +2,7 @@ import { Navigate, NavLink, Routes, Route, useParams } from "react-router-dom";
 import { BookOpen, Library, UserRound, Settings, LogOut } from "lucide-react";
 import { motion } from "motion/react";
 import { usePlatform } from "../contexts/Platform";
+import { BrandLogo } from "../components/BrandLogo";
 import { Cards } from "../components/Cards";
 import { Admin } from "../pages/Admin";
 import { InstitutionAdmin } from "../pages/InstitutionAdmin";
@@ -103,6 +104,13 @@ export function Panel() {
   return (
     <main className="panel">
       <aside>
+        <div className="panel-brand">
+          <BrandLogo size={34} />
+          <div>
+            <strong>Capacitación</strong>
+            <small>{admin ? "Administración" : "Participante"}</small>
+          </div>
+        </div>
         <PanelNavItem to="/panel" end icon={<Library size={18} />} label="Explorar" />
         <PanelNavItem
           to="/panel/mis-cursos"

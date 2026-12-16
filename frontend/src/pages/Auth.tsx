@@ -1,4 +1,5 @@
 import { Link, Navigate } from "react-router-dom";
+import { BrandLogo } from "../components/BrandLogo";
 import { api } from "../services/api";
 import { usePlatform } from "../contexts/Platform";
 export function Auth({ signup = false }) {
@@ -7,6 +8,10 @@ export function Auth({ signup = false }) {
   return (
     <main>
       <article className="max-w-md mx-auto my-14">
+        <div className="auth-brand">
+          <BrandLogo size={54} animated />
+          <small>Capacitación institucional</small>
+        </div>
         <h2>{signup ? "Crea tu cuenta" : "Inicia sesión"}</h2>
         <form
           onSubmit={(e) => {

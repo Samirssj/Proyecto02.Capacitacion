@@ -78,6 +78,18 @@
   --art-plate-border: rgba(0, 0, 0, 0.08);
   --art-plate-shadow: 0 10px 18px rgba(0, 0, 0, 0.08);
 
+  /* Identidad visual oficial (BrandLogo — modo claro, fondo transparente) */
+  --logo-plate-1: #dcdce3;
+  --logo-plate-2: #e6e6ec;
+  --logo-plate-3: #f0f0f5;
+  --logo-top-start: rgba(255, 255, 255, 0.96);
+  --logo-top-end: rgba(230, 231, 238, 0.9);
+  --logo-stroke: rgba(29, 29, 31, 0.14);
+  --logo-top-stroke: rgba(0, 64, 255, 0.45);
+  --logo-rim-a: rgba(29, 29, 31, 0.22);
+  --logo-rim-b: rgba(29, 29, 31, 0.16);
+  --logo-ink: #1d1d1f;
+
   /* Colores semánticos funcionales (estados e información importante) */
   --sem-success: #1b7a3d;
   --sem-success-bg: #eaf6ee;
@@ -189,6 +201,18 @@
   --art-plate-4: rgba(255, 255, 255, 0.09);
   --art-plate-border: rgba(255, 255, 255, 0.14);
   --art-plate-shadow: 0 10px 18px rgba(0, 0, 0, 0.36);
+
+  /* Identidad visual oficial (BrandLogo — modo oscuro, fondo transparente) */
+  --logo-plate-1: #1b1b20;
+  --logo-plate-2: #23232a;
+  --logo-plate-3: #2c2c35;
+  --logo-top-start: rgba(54, 54, 64, 0.92);
+  --logo-top-end: rgba(30, 30, 36, 0.86);
+  --logo-stroke: rgba(255, 255, 255, 0.16);
+  --logo-top-stroke: rgba(77, 125, 255, 0.68);
+  --logo-rim-a: rgba(255, 255, 255, 0.28);
+  --logo-rim-b: rgba(255, 255, 255, 0.16);
+  --logo-ink: #f5f5f7;
 
   /* Colores semánticos funcionales (modo oscuro) */
   --sem-success: #30d158;
@@ -884,8 +908,9 @@ aside .active {
   nav .primary {
     padding: 8px 14px;
   }
-  .brand svg {
-    display: none;
+  .brand-logo {
+    width: 32px;
+    height: 32px;
   }
   nav {
     padding: 0 3%;
