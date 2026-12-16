@@ -1,80 +1,80 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   CAPACITACIÓN — SISTEMA DE DISEÑO CENTRALIZADO
-   Modo Claro: Crystal Glass  |  Modo Oscuro: Obsidian Glass
+   CAPACITACIÓN — SISTEMA DE DISEÑO MONOCROMÁTICO (IDENTIDAD OPENLMS)
+   Modo Claro: #F5F5F7 / #FFFFFF / #1D1D1F
+   Modo Oscuro: #111113 / #1A1A1E / #F5F5F7
    3 Niveles de Material: Liquid Glass · Light Glass · Solid Surface
    ========================================================================== */
 
 :root {
-  /* Paleta base — Crystal Glass (Modo Claro) */
+  /* Paleta monocromática — Modo Claro (OpenLMS) */
   --bg: #f5f5f7;
   --surface: #ffffff;
   --surface-elevated: #ffffff;
-  --surface-secondary: #ebedf1;
-  --surface-hover: #e5e8ee;
+  --surface-secondary: rgba(235, 235, 240, 0.85);
+  --surface-hover: rgba(224, 224, 232, 0.92);
   --input-bg: #ffffff;
 
   /* Jerarquía de texto */
   --ink: #1d1d1f;
-  --muted: #6e6e73;
+  --muted: #515154;
   --placeholder: #6e6e73;
 
-  /* Interacción y acento */
-  --blue: #0066cc;
-  --blue-hover: #005bb5;
-  --primary-bg: #0071e3;
-  --primary-bg-hover: #005bb5;
+  /* Interacción monocromática */
+  --accent: #1d1d1f;
+  --accent-hover: #000000;
+  --accent-soft: #515154;
+  --primary-bg: #1d1d1f;
+  --primary-bg-hover: #323236;
   --primary-ink: #ffffff;
-  --tint: #eaf3ff;
-  --tint-hover: #dcebff;
-  --focus-ring: #0071e3;
-  --selection-bg: rgba(0, 113, 227, 0.16);
+  --primary-border: rgba(0, 0, 0, 0.15);
+  --tint: rgba(235, 235, 240, 0.85);
+  --tint-hover: rgba(222, 222, 230, 0.95);
+  --focus-ring: #1d1d1f;
+  --selection-bg: rgba(29, 29, 31, 0.14);
 
-  /* Bordes */
-  --border: #dde0e6;
-  --border-subtle: rgba(29, 29, 31, 0.08);
-  --border-strong: #c5cad3;
+  /* Bordes neutros */
+  --border: rgba(0, 0, 0, 0.08);
+  --border-subtle: rgba(0, 0, 0, 0.06);
+  --border-strong: rgba(0, 0, 0, 0.18);
 
   /* Nivel 1 — Liquid Glass (Header flotante, notificaciones, controles flotantes) */
-  --liquid-bg: rgba(255, 255, 255, 0.72);
-  --liquid-blur: blur(22px) saturate(175%);
-  --liquid-border: rgba(29, 29, 31, 0.11);
+  --liquid-bg: rgba(255, 255, 255, 0.88);
+  --liquid-blur: blur(22px) saturate(140%);
+  --liquid-border: rgba(0, 0, 0, 0.08);
   --liquid-rim: rgba(255, 255, 255, 0.95);
   --shadow-liquid:
-    0 12px 32px rgba(29, 29, 31, 0.08),
-    0 1px 3px rgba(29, 29, 31, 0.05);
+    0 12px 30px rgba(0, 0, 0, 0.07),
+    0 1px 2px rgba(0, 0, 0, 0.04);
 
   /* Nivel 2 — Light Glass (Tarjetas de cursos, modales, paneles destacados) */
-  --light-glass-bg: rgba(255, 255, 255, 0.86);
-  --light-glass-blur: blur(12px) saturate(125%);
-  --light-glass-border: #dde0e6;
+  --light-glass-bg: rgba(255, 255, 255, 0.92);
+  --light-glass-blur: blur(12px) saturate(115%);
+  --light-glass-border: rgba(0, 0, 0, 0.08);
   --light-glass-rim: rgba(255, 255, 255, 0.92);
   --shadow-light-glass:
-    0 6px 20px rgba(29, 29, 31, 0.055),
-    0 1px 2px rgba(29, 29, 31, 0.035);
+    0 6px 20px rgba(0, 0, 0, 0.045),
+    0 1px 2px rgba(0, 0, 0, 0.03);
   --shadow-light-glass-hover:
-    0 12px 28px rgba(29, 29, 31, 0.09),
-    0 2px 6px rgba(29, 29, 31, 0.04);
+    0 12px 26px rgba(0, 0, 0, 0.08),
+    0 2px 6px rgba(0, 0, 0, 0.04);
 
   /* Nivel 3 — Solid Surface (Formularios, tablas administrativas, reportes) */
   --solid-bg: #ffffff;
-  --solid-border: #dde0e6;
-  --shadow-solid: 0 2px 10px rgba(29, 29, 31, 0.04);
+  --solid-border: rgba(0, 0, 0, 0.08);
+  --shadow-solid: 0 2px 10px rgba(0, 0, 0, 0.035);
 
-  /* Ilustración isométrica cristalina (sin hexadecimales dispersos) */
-  --art-ambient: rgba(0, 113, 227, 0.06);
-  --art-plate-1: #e4e8f0;
-  --art-plate-2: #eaf3ff;
-  --art-plate-3: #f2f6fc;
-  --art-plate-4: rgba(255, 255, 255, 0.76);
-  --art-plate-border: rgba(255, 255, 255, 0.88);
-  --art-plate-shadow: 0 10px 18px rgba(29, 29, 31, 0.1);
+  /* Ilustración isométrica monocromática */
+  --art-ambient: rgba(0, 0, 0, 0.035);
+  --art-plate-1: #e5e5ea;
+  --art-plate-2: #ececf0;
+  --art-plate-3: #f3f3f6;
+  --art-plate-4: rgba(255, 255, 255, 0.84);
+  --art-plate-border: rgba(0, 0, 0, 0.08);
+  --art-plate-shadow: 0 10px 18px rgba(0, 0, 0, 0.08);
 
-  /* Fondo ambiental sutil (sin tinte morado ni azulado) */
-  --bg-sheen: rgba(255, 255, 255, 0.72);
-
-  /* Colores semánticos e institucionales */
+  /* Colores semánticos funcionales (estados e información importante) */
   --sem-success: #1b7a3d;
   --sem-success-bg: #eaf6ee;
   --sem-error: #c42b1c;
@@ -84,12 +84,15 @@
   --sem-info: #0066cc;
   --sem-info-bg: #eaf3ff;
   --state-disponible: #1b7a3d;
-  --state-cerrado: #6e6e73;
+  --state-cerrado: #515154;
   --state-finalizado: #515154;
   --state-activa: #0066cc;
   --state-anulada: #c42b1c;
 
-  /* Radios, espaciados y transiciones */
+  /* Tipografía, radios, espaciados y transiciones */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter,
+    sans-serif;
   --radius-sm: 10px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -105,82 +108,81 @@
   --transition-base: 220ms ease;
 
   /* Superficies nativas del navegador */
-  --scrollbar-thumb: rgba(110, 110, 115, 0.42);
+  --scrollbar-thumb: rgba(81, 81, 84, 0.36);
   --scrollbar-track: transparent;
   color-scheme: light;
-  accent-color: var(--primary-bg);
+  accent-color: var(--ink);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 [data-theme="dark"] {
-  /* Paleta base — Obsidian Glass (Modo Oscuro: negros neutros, cero matiz azul/morado) */
-  --bg: #08090b;
-  --surface: #111318;
-  --surface-elevated: #17191f;
-  --surface-secondary: #14161c;
-  --surface-hover: #20232b;
-  --input-bg: #111318;
+  /* Paleta monocromática — Modo Oscuro (OpenLMS) */
+  --bg: #111113;
+  --surface: #1a1a1e;
+  --surface-elevated: #222227;
+  --surface-secondary: rgba(36, 36, 41, 0.78);
+  --surface-hover: rgba(50, 50, 57, 0.88);
+  --input-bg: #151518;
 
   /* Jerarquía de texto */
   --ink: #f5f5f7;
-  --muted: #a1a1aa;
-  --placeholder: #8e8e98;
+  --muted: #b4b4bc;
+  --placeholder: #94949e;
 
-  /* Interacción y acento */
-  --blue: #2997ff;
-  --blue-hover: #52acff;
-  --primary-bg: #006edb;
-  --primary-bg-hover: #005fc2;
-  --primary-ink: #ffffff;
-  --tint: #13243b;
-  --tint-hover: #1a3150;
-  --focus-ring: #2997ff;
-  --selection-bg: rgba(41, 151, 255, 0.26);
+  /* Interacción monocromática (botón blanco con texto negro) */
+  --accent: #f5f5f7;
+  --accent-hover: #ffffff;
+  --accent-soft: #b4b4bc;
+  --primary-bg: #f5f5f7;
+  --primary-bg-hover: #e4e4e8;
+  --primary-ink: #1d1d1f;
+  --primary-border: rgba(255, 255, 255, 0.4);
+  --tint: rgba(36, 36, 41, 0.78);
+  --tint-hover: rgba(52, 52, 60, 0.9);
+  --focus-ring: rgba(245, 245, 247, 0.85);
+  --selection-bg: rgba(245, 245, 247, 0.2);
 
-  /* Bordes */
-  --border: #30333b;
-  --border-subtle: rgba(245, 245, 247, 0.1);
-  --border-strong: #414550;
+  /* Bordes neutros */
+  --border: rgba(255, 255, 255, 0.09);
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(255, 255, 255, 0.22);
 
-  /* Nivel 1 — Liquid Glass (Obsidian) */
-  --liquid-bg: rgba(17, 19, 24, 0.74);
-  --liquid-blur: blur(22px) saturate(160%);
-  --liquid-border: rgba(255, 255, 255, 0.15);
-  --liquid-rim: rgba(255, 255, 255, 0.18);
+  /* Nivel 1 — Liquid Glass (Header y controles flotantes OpenLMS) */
+  --liquid-bg: rgba(26, 26, 30, 0.86);
+  --liquid-blur: blur(22px) saturate(140%);
+  --liquid-border: rgba(255, 255, 255, 0.09);
+  --liquid-rim: rgba(255, 255, 255, 0.14);
   --shadow-liquid:
-    0 16px 40px rgba(0, 0, 0, 0.56),
-    0 1px 3px rgba(0, 0, 0, 0.36);
+    0 14px 36px rgba(0, 0, 0, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.28);
 
-  /* Nivel 2 — Light Glass (Obsidian) */
-  --light-glass-bg: rgba(23, 25, 31, 0.82);
-  --light-glass-blur: blur(12px) saturate(125%);
-  --light-glass-border: #30333b;
-  --light-glass-rim: rgba(255, 255, 255, 0.1);
+  /* Nivel 2 — Light Glass (Superficies de cristal OpenLMS) */
+  --light-glass-bg: rgba(26, 26, 30, 0.84);
+  --light-glass-blur: blur(12px) saturate(115%);
+  --light-glass-border: rgba(255, 255, 255, 0.09);
+  --light-glass-rim: rgba(255, 255, 255, 0.08);
   --shadow-light-glass:
-    0 10px 26px rgba(0, 0, 0, 0.38),
-    0 1px 2px rgba(0, 0, 0, 0.24);
+    0 10px 24px rgba(0, 0, 0, 0.3),
+    0 1px 2px rgba(0, 0, 0, 0.2);
   --shadow-light-glass-hover:
-    0 16px 34px rgba(0, 0, 0, 0.48),
-    0 2px 8px rgba(0, 0, 0, 0.28);
+    0 14px 30px rgba(0, 0, 0, 0.4),
+    0 2px 6px rgba(0, 0, 0, 0.24);
 
-  /* Nivel 3 — Solid Surface (Obsidian) */
-  --solid-bg: #111318;
-  --solid-border: #30333b;
-  --shadow-solid: 0 4px 16px rgba(0, 0, 0, 0.3);
+  /* Nivel 3 — Solid Surface (Formularios, tablas administrativas, reportes) */
+  --solid-bg: #1a1a1e;
+  --solid-border: rgba(255, 255, 255, 0.09);
+  --shadow-solid: 0 4px 14px rgba(0, 0, 0, 0.24);
 
-  /* Ilustración isométrica cristalina (Obsidian neutro) */
-  --art-ambient: rgba(255, 255, 255, 0.035);
-  --art-plate-1: #17191f;
-  --art-plate-2: #1f222a;
-  --art-plate-3: #272b35;
-  --art-plate-4: rgba(255, 255, 255, 0.1);
-  --art-plate-border: rgba(255, 255, 255, 0.16);
-  --art-plate-shadow: 0 10px 18px rgba(0, 0, 0, 0.42);
+  /* Ilustración isométrica monocromática oscura */
+  --art-ambient: rgba(255, 255, 255, 0.03);
+  --art-plate-1: #1a1a1e;
+  --art-plate-2: #232328;
+  --art-plate-3: #2c2c33;
+  --art-plate-4: rgba(255, 255, 255, 0.09);
+  --art-plate-border: rgba(255, 255, 255, 0.14);
+  --art-plate-shadow: 0 10px 18px rgba(0, 0, 0, 0.36);
 
-  /* Reflejo superior neutro mínimo */
-  --bg-sheen: rgba(255, 255, 255, 0.03);
-
-  /* Colores semánticos e institucionales (Obsidian) */
+  /* Colores semánticos funcionales (modo oscuro) */
   --sem-success: #30d158;
   --sem-success-bg: rgba(48, 209, 88, 0.14);
   --sem-error: #ff6961;
@@ -190,13 +192,14 @@
   --sem-info: #64d2ff;
   --sem-info-bg: rgba(100, 210, 255, 0.14);
   --state-disponible: #30d158;
-  --state-cerrado: #a1a1aa;
-  --state-finalizado: #9898a6;
-  --state-activa: #2997ff;
+  --state-cerrado: #b4b4bc;
+  --state-finalizado: #94949e;
+  --state-activa: #64d2ff;
   --state-anulada: #ff6961;
 
-  --scrollbar-thumb: rgba(161, 161, 170, 0.36);
+  --scrollbar-thumb: rgba(180, 180, 188, 0.32);
   color-scheme: dark;
+  accent-color: var(--ink);
 }
 
 ::selection {
@@ -205,16 +208,12 @@
 }
 
 body {
-  background:
-    radial-gradient(ellipse 68% 36% at 50% 0%, var(--bg-sheen), transparent 72%),
-    var(--bg);
+  background: var(--bg);
   color: var(--ink);
-  caret-color: var(--blue);
-  font:
-    16px/1.6 -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+  caret-color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
   min-height: 100vh;
   overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased;
@@ -291,7 +290,7 @@ span,
 small,
 button,
 a {
-  color: var(--blue);
+  color: var(--accent);
 }
 
 button,
@@ -310,7 +309,8 @@ a {
 }
 
 a:hover {
-  color: var(--blue-hover);
+  color: var(--accent-hover);
+  opacity: 0.84;
 }
 
 .brand:hover {
@@ -318,11 +318,12 @@ a:hover {
   opacity: 0.85;
 }
 
+/* Controles secundarios monocromáticos OpenLMS */
 button:not(.primary) {
   padding: 8px 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: var(--surface-elevated);
+  background: var(--surface-secondary);
   color: var(--ink);
   justify-content: center;
 }
@@ -333,25 +334,23 @@ button:not(.primary):hover {
   color: var(--ink);
 }
 
+/* Botones principales: blanco/negro en oscuro, negro/blanco en claro */
 .primary {
   background: var(--primary-bg);
   color: var(--primary-ink);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--primary-border);
   border-radius: var(--radius-pill);
   padding: 10px 22px;
   justify-content: center;
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
 }
 
 .primary:hover {
   background: var(--primary-bg-hover);
   color: var(--primary-ink);
+  opacity: 1;
   transform: translateY(-1px);
-  box-shadow:
-    0 8px 18px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
 }
 
 .card:hover {
@@ -363,7 +362,7 @@ button:not(.primary):hover {
 }
 
 button:disabled {
-  opacity: 0.48;
+  opacity: 0.46;
   cursor: not-allowed;
   transform: none;
 }
@@ -426,7 +425,7 @@ small {
   font-size: 13px;
 }
 
-/* Ilustración isométrica cristalina usando 100% tokens centralizados */
+/* Ilustración isométrica monocromática */
 .art {
   position: relative;
   aspect-ratio: 1.15;
@@ -450,7 +449,7 @@ small {
   border: 1.5px solid var(--art-plate-border);
   display: grid;
   place-items: center;
-  color: var(--blue);
+  color: var(--ink);
 }
 
 .art i:nth-of-type(2) {
@@ -472,7 +471,7 @@ small {
 
 .art svg {
   transform: rotate(-45deg) scaleY(1.45);
-  color: var(--blue);
+  color: var(--ink);
 }
 
 .art b {
@@ -535,7 +534,7 @@ aside {
   display: grid;
   place-items: center;
   background: var(--surface-secondary);
-  color: var(--blue);
+  color: var(--ink);
   border-bottom: 1px solid var(--border);
 }
 
@@ -568,7 +567,7 @@ label {
   color: var(--ink);
 }
 
-/* Nivel 3 — Campos de texto en Solid Surface de alta legibilidad */
+/* Nivel 3 — Campos de texto en Solid Surface monocromática */
 input:not([type="checkbox"]),
 textarea,
 select {
@@ -597,7 +596,7 @@ select:hover {
 input:not([type="checkbox"]):focus,
 textarea:focus,
 select:focus {
-  border-color: var(--focus-ring);
+  border-color: var(--border-strong);
   background: var(--surface-elevated);
   box-shadow: 0 0 0 3px var(--selection-bg);
   outline: none;
@@ -632,7 +631,7 @@ aside {
 
 aside a,
 aside button:not(.primary) {
-  color: var(--ink);
+  color: var(--muted);
   background: transparent;
   border: 1px solid transparent;
   padding: 8px 12px;
@@ -646,11 +645,13 @@ aside button:not(.primary):hover {
   background: var(--surface-hover);
   border-color: transparent;
   color: var(--ink);
+  opacity: 1;
 }
 
 aside .active {
-  color: var(--blue);
+  color: var(--ink);
   background: var(--tint);
+  border-color: var(--border);
   font-weight: 600;
 }
 
