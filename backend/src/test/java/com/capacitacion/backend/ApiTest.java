@@ -1,9 +1,14 @@
 package com.capacitacion.backend;
 
 import com.capacitacion.backend.repository.AccountRepo;
+import com.capacitacion.backend.security.AuthRateLimiter;
 import java.net.*;
 import java.net.http.*;
+import java.time.LocalDate;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.*;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -11,112 +16,238 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "spring.datasource.url=jdbc:h2:mem:cap;MODE=MySQL;DATABASE_TO_LOWER=TRUE",
     "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
-    "spring.datasource.username=sa","spring.datasource.password=",
+    "spring.datasource.username=sa", "spring.datasource.password=",
     "spring.datasource.hikari.data-source-properties.trustCertificateKeyStoreUrl=unused",
     "spring.datasource.hikari.data-source-properties.trustCertificateKeyStorePassword=unused",
-    "spring.sql.init.mode=always","spring.sql.init.schema-locations=classpath:db/migration/V1__platform.sql,classpath:institution-test.sql,classpath:db/migration/V2__institution.sql",
-    "DNI_API_URL=","DNI_API_TOKEN=",
-    "spring.jpa.hibernate.ddl-auto=none","app.secure=false"})
+    "spring.sql.init.mode=always",
+    "spring.sql.init.schema-locations=classpath:db/migration/V1__platform.sql,classpath:institution-test.sql,classpath:db/migration/V2__institution.sql",
+    "DNI_API_ENABLED=false", "DNI_API_URL=", "DNI_API_TOKEN=",
+    "spring.jpa.hibernate.ddl-auto=none", "app.secure=false"
+})
 class ApiTest {
     @DynamicPropertySource
     static void secret(DynamicPropertyRegistry props) {
-        byte[] bytes=new byte[32];
+        byte[] bytes = new byte[32];
         new java.security.SecureRandom().nextBytes(bytes);
-        props.add("app.secret",()->Base64.getEncoder().encodeToString(bytes));
+        props.add("app.secret", () -> Base64.getEncoder().encodeToString(bytes));
     }
 
     @Value("${local.server.port}") int port;
     @Autowired AccountRepo accounts;
+    @Autowired AuthRateLimiter rateLimiter;
     @Autowired com.capacitacion.backend.service.InstitutionService institution;
-    HttpClient client=HttpClient.newBuilder().cookieHandler(new CookieManager(null,CookiePolicy.ACCEPT_ALL)).build();
+
+    HttpClient client;
     String csrf;
 
-    String request(String method,String path,String body,int expected) throws Exception {
-        if(csrf!=null && !method.equals("GET"))
-            csrf=request("GET","csrf","",200).split("\"")[3];
-        var builder=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/"+path))
-            .header("Content-Type","application/json").method(method,HttpRequest.BodyPublishers.ofString(body));
-        if(csrf!=null) builder.header("X-XSRF-TOKEN",csrf);
-        var response=client.send(builder.build(),HttpResponse.BodyHandlers.ofString());
-        assertEquals(expected,response.statusCode(),path+" "+response.body());
-        return response.body();
+    @BeforeEach
+    void resetClient() {
+        rateLimiter.clear();
+        client = HttpClient.newBuilder()
+            .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
+            .build();
+        csrf = null;
     }
 
-    @Test void lifecycle() throws Exception {
-        request("GET","me","",401);
-        request("POST","register","{}",403);
-        csrf=request("GET","csrf","",200).split("\"")[3];
-        request("POST","register","{}",400);
-        String credentials="\"email\":\"test@example.org\",\"password\":\""+UUID.randomUUID()+"\"}";
-        assertTrue(request("POST","register","{\"name\":\"Ana\","+credentials,200).contains("STUDENT"));
-        request("GET","admin/users","",403);
-        request("GET","admin/enrollments","",403);
-        request("GET","admin/participants","",403);
-        request("POST","participant/dni","{\"dni\":\"12345678\"}",503);
-        request("POST","participant","{}",400);
-        String person="""
-            {"dni":"00000001","nombres":"Ana","apellidos":"Prueba","celular":"900000000"}
+    HttpResponse<String> rawRequest(String method, String path, String body, int expected) throws Exception {
+        if (csrf != null && !method.equals("GET")) {
+            csrf = rawRequest("GET", "csrf", "", 200).body().split("\"")[3];
+        }
+        var builder = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/" + path))
+            .header("Content-Type", "application/json")
+            .method(method, HttpRequest.BodyPublishers.ofString(body));
+        if (csrf != null) builder.header("X-XSRF-TOKEN", csrf);
+        var response = client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(expected, response.statusCode(), path + " -> " + response.body());
+        return response;
+    }
+
+    String request(String method, String path, String body, int expected) throws Exception {
+        return rawRequest(method, path, body, expected).body();
+    }
+
+    private static long extractFirstId(String json) {
+        Matcher m = Pattern.compile("\"id\":(\\d+)").matcher(json);
+        assertTrue(m.find(), "Se esperaba un campo id en: " + json);
+        return Long.parseLong(m.group(1));
+    }
+
+    @Test
+    void fullInstitutionalLifecycleAndSecurity() throws Exception {
+        // RF08: unauthenticated access & security headers
+        var unauth = rawRequest("GET", "me", "", 401);
+        assertEquals("DENY", unauth.headers().firstValue("X-Frame-Options").orElse(""));
+        assertEquals("no-referrer", unauth.headers().firstValue("Referrer-Policy").orElse(""));
+        request("GET", "admin/reports/top-courses", "", 401);
+
+        // CSRF enforcement
+        request("POST", "register", "{}", 403);
+        csrf = request("GET", "csrf", "", 200).split("\"")[3];
+
+        // Validation on signup & prevention of privilege escalation
+        request("POST", "register", "{}", 400);
+        String pass1 = "Segura-" + UUID.randomUUID();
+        String signup1 = "{\"name\":\"Ana\",\"email\":\"test@example.org\",\"password\":\"" + pass1 + "\",\"role\":\"ADMIN\"}";
+        String me1 = request("POST", "register", signup1, 200);
+        assertTrue(me1.contains("\"role\":\"STUDENT\""));
+        assertFalse(me1.contains("\"role\":\"ADMIN\""));
+
+        // RF08: STUDENT denied on all admin & report routes
+        request("GET", "admin/users", "", 403);
+        request("GET", "admin/enrollments", "", 403);
+        request("GET", "admin/participants", "", 403);
+        request("GET", "admin/reports/participants-enrolled", "", 403);
+        request("GET", "admin/reports/participants-by-course", "", 403);
+        request("GET", "admin/reports/enrollments-by-date", "", 403);
+        request("GET", "admin/reports/top-courses", "", 403);
+        request("GET", "admin/reports/available-seats", "", 403);
+
+        // RF02: DNI validation & disabled provider 503
+        request("POST", "participant/dni", "{\"dni\":\"123\"}", 400);
+        request("POST", "participant/dni", "{\"dni\":\"12345678\"}", 503);
+
+        // RF01: participant validation (invalid DNI, future birth date, valid create, duplicate 409, own update PUT)
+        request("POST", "participant", "{}", 400);
+        String futureBirth = """
+            {"dni":"00000001","nombres":"Ana","apellidos":"Prueba","celular":"900000000","nacimiento":"2099-05-05"}
             """;
-        request("POST","participant",person,200);
-        request("POST","participant",person,409);
-        var account=accounts.findByEmail("test@example.org").orElseThrow();
-        account.role="ADMIN";
+        request("POST", "participant", futureBirth, 400);
+        String person = """
+            {"dni":"00000001","nombres":"Ana","apellidos":"Prueba","celular":"900000000","institucion":"UNMSM","profesion":"Ingeniera","nacimiento":"1998-04-12"}
+            """;
+        request("POST", "participant", person, 200);
+        request("POST", "participant", person, 409);
+        request("PUT", "participant", person.replace("UNMSM", "UNI"), 200);
+        assertTrue(request("GET", "participant", "", 200).contains("UNI"));
+
+        // Promote first account in isolated H2 test DB to verify admin workflows
+        var account = accounts.findByEmail("test@example.org").orElseThrow();
+        account.role = "ADMIN";
         accounts.save(account);
-        assertTrue(request("GET","me","",200).contains("ADMIN"));
-        request("GET","admin/users","",200);
-        request("PUT","admin/participants/1",person.replace("Prueba","Editado"),200);
-        assertTrue(request("GET","admin/participants","",200).contains("Editado"));
-        String offering="""
-            {"codigo":"A1","nombre":"Curso","inicio":"2099-01-01","fin":"2099-02-01",
-            "modalidad":"VIRTUAL","capacidad":1,"estado":"DISPONIBLE"}
+        assertTrue(request("GET", "me", "", 200).contains("ADMIN"));
+        request("GET", "admin/users", "", 200);
+
+        // RF05: Admin edits participant & filters by course
+        request("PUT", "admin/participants/1", person.replace("Prueba", "Editado"), 200);
+        assertTrue(request("GET", "admin/participants", "", 200).contains("Editado"));
+
+        // RF03 & RF06: Create courses, validate states & transitions, logical delete
+        String offering1 = """
+            {"codigo":"A1","nombre":"Arquitectura Web","inicio":"2099-01-01","fin":"2099-02-01",
+             "horario":"Lun 19:00","modalidad":"VIRTUAL","capacidad":1,"estado":"DISPONIBLE"}
             """;
-        request("POST","admin/offerings",offering,200);
-        request("POST","admin/offerings",offering.replace("A1","A2"),200);
-        request("PUT","admin/offerings/1",offering.replace("DISPONIBLE","CERRADO"),200);
-        request("PUT","offerings/1/enrollment","",409);
-        request("PUT","admin/offerings/1",offering,200);
-        request("POST","admin/offerings",offering.replace("2099-02","2098-02"),400);
-        request("PUT","offerings/1/enrollment","",200);
-        request("PUT","offerings/1/enrollment","",409);
-        assertTrue(request("GET","admin/enrollments","",200).contains("A1"));
-        assertTrue(request("GET","offerings","",200).contains("comprobante"));
-        String course=request("POST","admin/courses","""
+        request("POST", "admin/offerings", offering1, 200);
+        request("POST", "admin/offerings", offering1.replace("A1", "A2").replace("Arquitectura Web", "Seguridad Cloud"), 200);
+        request("POST", "admin/offerings", offering1.replace("A1", "A3").replace("DISPONIBLE", "INACTIVO"), 400);
+        request("POST", "admin/offerings", offering1.replace("2099-02", "2098-02"), 400);
+
+        // Closed & FINALIZADO course must reject enrollments (409)
+        request("PUT", "admin/offerings/1", offering1.replace("DISPONIBLE", "CERRADO"), 200);
+        request("PUT", "offerings/1/enrollment", "", 409);
+        request("PUT", "admin/offerings/1", offering1.replace("DISPONIBLE", "FINALIZADO"), 200);
+        request("PUT", "offerings/1/enrollment", "", 409);
+
+        // Reopen offering 1, enroll once (200), duplicate enrollment (409)
+        request("PUT", "admin/offerings/1", offering1, 200);
+        String enrollBody1 = request("PUT", "offerings/1/enrollment", "", 200);
+        assertTrue(enrollBody1.contains("\"codigo\""));
+        request("PUT", "offerings/1/enrollment", "", 409);
+
+        // RF05: filter participants by course
+        assertTrue(request("GET", "admin/participants?cursoId=1", "", 200).contains("Editado"));
+        assertEquals("[]", request("GET", "admin/participants?cursoId=2", "", 200));
+
+        // RF07: All 5 mandatory reports return valid data from DB
+        String rep1 = request("GET", "admin/reports/participants-enrolled", "", 200);
+        assertTrue(rep1.contains("Editado"));
+        assertFalse(rep1.contains("00000001"), "El reporte general no debe exponer DNI");
+
+        String rep2 = request("GET", "admin/reports/participants-by-course?cursoId=1", "", 200);
+        assertTrue(rep2.contains("A1") && rep2.contains("ACTIVA"));
+
+        String today = LocalDate.now(java.time.ZoneId.of("America/Lima")).toString();
+        String rep3 = request("GET", "admin/reports/enrollments-by-date?desde=" + today + "&hasta=" + today, "", 200);
+        assertTrue(rep3.contains("A1"));
+        request("GET", "admin/reports/enrollments-by-date?desde=2099-05-10&hasta=2099-05-01", "", 400);
+
+        String rep4 = request("GET", "admin/reports/top-courses", "", 200);
+        assertTrue(rep4.contains("\"inscritos\":1") && rep4.contains("ocupacion_pct"));
+
+        String rep5 = request("GET", "admin/reports/available-seats", "", 200);
+        assertTrue(rep5.contains("A2") && rep5.contains("\"disponibles\":1"));
+
+        // RF04 & RF05: Cancel enrollment -> frees seat -> double cancel returns 409 -> re-enrollment succeeds with new code
+        String enrollmentsJson = request("GET", "admin/enrollments", "", 200);
+        long enrollmentId = extractFirstId(enrollmentsJson);
+        request("PUT", "admin/enrollments/" + enrollmentId + "/cancel", "", 200);
+        request("PUT", "admin/enrollments/" + enrollmentId + "/cancel", "", 409);
+        assertTrue(request("GET", "admin/reports/available-seats", "", 200).contains("\"disponibles\":1"));
+
+        String reEnrollBody = request("PUT", "offerings/1/enrollment", "", 200);
+        assertNotEquals(enrollBody1, reEnrollBody);
+
+        // RF06: Logical delete preserves history, hides from public catalog, blocks INACTIVO -> DISPONIBLE
+        request("POST", "admin/offerings", offering1.replace("A1", "A4").replace("Arquitectura Web", "Curso Temporal"), 200);
+        request("DELETE", "admin/offerings/3", "", 200);
+        request("DELETE", "admin/offerings/3", "", 409);
+        request("PUT", "admin/offerings/3", offering1.replace("A1", "A4"), 409);
+        request("PUT", "admin/offerings/3", offering1.replace("A1", "A4").replace("DISPONIBLE", "CERRADO"), 200);
+        request("DELETE", "admin/offerings/3", "", 200);
+
+        // Preserve LMS course/lesson compatibility
+        String course = request("POST", "admin/courses", """
             {"title":"Java","description":"Bases","instructor":"Ana","category":"Web","image":"","published":true}
-            """,200);
-        request("POST","admin/courses/"+course+"/lessons","""
+            """, 200);
+        request("POST", "admin/courses/" + course + "/lessons", """
             {"title":"Inicio","content":"Texto"}
-            """,200);
-        request("PUT","enroll/"+course,"",200);
-        request("PUT","enroll/"+course,"",409);
-        request("PUT","enroll/"+course+"/1","",200);
-        assertTrue(request("GET","courses","",200).contains("\"done\":true"));
-        request("POST","logout","",200);
-        request("GET","me","",401);
-        assertFalse(request("GET","courses","",200).contains("Texto"));
-        request("POST","login","{"+credentials,200);
-        request("GET","admin/enrollments","",200);
-        request("DELETE","admin/courses/"+course,"",200);
-        assertEquals("[]",request("GET","courses","",200));
-        request("POST","logout","",200);
-        request("POST","register","{\"name\":\"Bea\","+credentials.replace("test@","second@"),200);
-        request("POST","participant",person.replace("00000001","00000002"),200);
-        assertTrue(request("PUT","offerings/1/enrollment","",409).contains("vacantes"));
-        var other=accounts.findByEmail("second@example.org").orElseThrow();
-        var pool=java.util.concurrent.Executors.newFixedThreadPool(2);
-        var start=new java.util.concurrent.CyclicBarrier(2);
+            """, 200);
+        request("PUT", "enroll/" + course, "", 200);
+        request("PUT", "enroll/" + course, "", 409);
+        request("PUT", "enroll/" + course + "/1", "", 200);
+        assertTrue(request("GET", "courses", "", 200).contains("\"done\":true"));
+        request("DELETE", "admin/courses/" + course, "", 200);
+
+        // Logout & check public catalog excludes INACTIVO course A4
+        request("POST", "logout", "", 200);
+        request("GET", "me", "", 401);
+        assertFalse(request("GET", "offerings", "", 200).contains("\"codigo\":\"A4\""));
+
+        // Second participant tests full course (409) & concurrent last-seat contention on offering 2
+        String pass2 = "Segura-" + UUID.randomUUID();
+        request("POST", "register", "{\"name\":\"Bea\",\"email\":\"second@example.org\",\"password\":\"" + pass2 + "\"}", 200);
+        request("POST", "participant", person.replace("00000001", "00000002").replace("Ana", "Bea"), 200);
+        assertTrue(request("PUT", "offerings/1/enrollment", "", 409).contains("vacantes"));
+
+        var other = accounts.findByEmail("second@example.org").orElseThrow();
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        var start = new java.util.concurrent.CyclicBarrier(2);
         try {
-            var tasks=List.of(account,other).stream().map(a -> pool.submit(()->{
-                start.await(5,java.util.concurrent.TimeUnit.SECONDS);
-                try { institution.enroll(2,a); return 200; }
-                catch(org.springframework.web.server.ResponseStatusException e) { return e.getStatusCode().value(); }
+            var tasks = List.of(account, other).stream().map(a -> pool.submit(() -> {
+                start.await(5, java.util.concurrent.TimeUnit.SECONDS);
+                try {
+                    institution.enroll(2, a);
+                    return 200;
+                } catch (org.springframework.web.server.ResponseStatusException e) {
+                    return e.getStatusCode().value();
+                }
             })).toList();
-            var statuses=new ArrayList<Integer>();
-            for(var task:tasks) statuses.add(task.get(10,java.util.concurrent.TimeUnit.SECONDS));
+            var statuses = new ArrayList<Integer>();
+            for (var task : tasks) statuses.add(task.get(10, java.util.concurrent.TimeUnit.SECONDS));
             Collections.sort(statuses);
-            assertEquals(List.of(200,409),statuses);
-        } finally { pool.shutdownNow(); }
+            assertEquals(List.of(200, 409), statuses);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        // RF08: Login rate limiter returns 429 after 15 attempts
+        request("POST", "logout", "", 200);
+        rateLimiter.clear();
+        for (int i = 0; i < 15; i++) {
+            request("POST", "login", "{\"email\":\"second@example.org\",\"password\":\"wrong-password\"}", 401);
+        }
+        request("POST", "login", "{\"email\":\"second@example.org\",\"password\":\"wrong-password\"}", 429);
     }
 }
