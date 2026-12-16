@@ -8,6 +8,70 @@ header {
   width: min(980px, 94%);
   margin: 16px auto 0;
   border-radius: var(--radius-pill);
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+
+header[data-scrolled="true"] {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: var(--border-strong);
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.11),
+    0 2px 4px rgba(0, 0, 0, 0.05),
+    inset 0 1px 0 var(--liquid-rim);
+}
+
+[data-theme="dark"] header[data-scrolled="true"] {
+  background: rgba(26, 26, 30, 0.93);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.56),
+    0 2px 4px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.brand:hover .brand-icon {
+  transform: translateY(-1.5px) rotate(-6deg);
+}
+
+.theme-toggle {
+  position: relative;
+  overflow: hidden;
+}
+
+.theme-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-item {
+  position: relative;
+  isolation: isolate;
+}
+
+.nav-active-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-secondary);
+  border: 1px solid var(--border);
+  z-index: 0;
+}
+
+.nav-label {
+  position: relative;
+  z-index: 1;
+  color: inherit;
 }
 
 header nav {
@@ -170,6 +234,7 @@ option {
    NIVEL 2 — LIGHT GLASS: Tarjetas del catálogo de cursos (monocromático)
    ========================================================================== */
 .offering {
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: 24px;
@@ -180,6 +245,67 @@ option {
   box-shadow:
     var(--shadow-light-glass),
     inset 0 1px 0 var(--light-glass-rim);
+  will-change: transform;
+}
+
+.offering::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(255, 255, 255, 0.28),
+    transparent 65%
+  );
+  transition: opacity 220ms ease;
+}
+
+[data-theme="dark"] .offering::before {
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(255, 255, 255, 0.08),
+    transparent 65%
+  );
+}
+
+.offering:hover::before,
+.offering:focus-within::before {
+  opacity: 1;
+}
+
+.offering:hover .tile,
+.offering:focus-within .tile {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.tile {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.action-link .action-arrow,
+.action-link .action-arrow-x {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.action-link:hover .action-arrow,
+.action-link:focus-visible .action-arrow {
+  transform: translate(2.5px, -2.5px);
+}
+
+.action-link:hover .action-arrow-x,
+.action-link:focus-visible .action-arrow-x {
+  transform: translateX(3px);
+}
+
+.action-link:active {
+  transform: scale(0.97);
 }
 
 .offering h3 {
@@ -261,6 +387,25 @@ option {
   box-shadow: none;
   border: 1px solid var(--border);
   padding: 22px;
+  height: 100%;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 220ms ease;
+}
+
+.benefit-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-solid);
+}
+
+.benefit-icon {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.benefit-card:hover .benefit-icon {
+  transform: translateY(-2px);
 }
 
 .benefits article > svg {
@@ -373,6 +518,49 @@ details {
 .panel aside {
   font-size: 14px;
   padding: 12px;
+}
+
+.panel-nav-link {
+  position: relative;
+  isolation: isolate;
+}
+
+aside .panel-nav-link.active {
+  background: transparent;
+  border-color: transparent;
+}
+
+.panel-active-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+  background: var(--tint);
+  border: 1px solid var(--border);
+  z-index: 0;
+}
+
+.panel-nav-content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: inherit;
+}
+
+.panel-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panel-nav-link:hover .panel-nav-icon {
+  transform: translateX(2px);
+}
+
+.panel-logout:active {
+  transform: scale(0.98);
 }
 
 @media (min-width: 660px) {

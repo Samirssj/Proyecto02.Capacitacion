@@ -1,5 +1,6 @@
 import { Navigate, NavLink, Routes, Route, useParams } from "react-router-dom";
 import { BookOpen, Library, UserRound, Settings, LogOut } from "lucide-react";
+import { motion } from "motion/react";
 import { usePlatform } from "../contexts/Platform";
 import { Cards } from "../components/Cards";
 import { Admin } from "../pages/Admin";
@@ -8,6 +9,41 @@ import { Offerings } from "../components/Offerings";
 import { Person } from "../components/Person";
 import { api } from "../services/api";
 import { progress } from "../types";
+
+function PanelNavItem({
+  to,
+  end,
+  icon,
+  label,
+}: {
+  to: string;
+  end?: boolean;
+  icon: React.ReactNode;
+  label: string;
+}) {
+  return (
+    <NavLink end={end} to={to} className="panel-nav-link">
+      {({ isActive }) => (
+        <>
+          {isActive && (
+            <motion.span
+              layoutId="panel-active-pill"
+              className="panel-active-pill"
+              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            />
+          )}
+          <span className="panel-nav-content">
+            <span className="panel-nav-icon" aria-hidden="true">
+              {icon}
+            </span>
+            {label}
+          </span>
+        </>
+      )}
+    </NavLink>
+  );
+}
+
 function Study() {
   const { id } = useParams(),
     { courses, run, busy } = usePlatform();
@@ -59,6 +95,7 @@ function Study() {
     </div>
   );
 }
+
 export function Panel() {
   const { user, run, error, reload, busy, courses, profile } = usePlatform();
   if (!user) return <Navigate to="/ingreso" replace />;
@@ -66,35 +103,37 @@ export function Panel() {
   return (
     <main className="panel">
       <aside>
-        <NavLink end to="/panel">
-          <Library />
-          Explorar
-        </NavLink>
-        <NavLink to="/panel/mis-cursos">
-          <BookOpen />
-          Mis cursos
-        </NavLink>
-        <NavLink to="/panel/perfil">
-          <UserRound />
-          Perfil
-        </NavLink>
+        <PanelNavItem to="/panel" end icon={<Library size={18} />} label="Explorar" />
+        <PanelNavItem
+          to="/panel/mis-cursos"
+          icon={<BookOpen size={18} />}
+          label="Mis cursos"
+        />
+        <PanelNavItem
+          to="/panel/perfil"
+          icon={<UserRound size={18} />}
+          label="Perfil"
+        />
         {admin && (
-          <NavLink to="/panel/gestion">
-            <Settings />
-            Gestión y reportes
-          </NavLink>
+          <PanelNavItem
+            to="/panel/gestion"
+            icon={<Settings size={18} />}
+            label="Gestión y reportes"
+          />
         )}
         {admin && (
-          <NavLink to="/panel/admin">
-            <Settings />
-            Aula y roles
-          </NavLink>
+          <PanelNavItem
+            to="/panel/admin"
+            icon={<Settings size={18} />}
+            label="Aula y roles"
+          />
         )}
         <button
+          className="panel-logout"
           disabled={busy}
           onClick={() => run(() => api.post("/logout"), "Sesión cerrada")}
         >
-          <LogOut />
+          <LogOut size={18} />
           Salir
         </button>
       </aside>
