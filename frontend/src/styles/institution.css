@@ -852,6 +852,50 @@ button[aria-pressed="true"]:hover {
 }
 
 /* Utilidades semánticas reutilizables (estados de curso e inscripción) */
+.phone-field input.field-input-invalid,
+.phone-field input.field-input-invalid:hover {
+  border-color: var(--sem-error);
+  box-shadow: 0 0 0 2px var(--sem-error-bg);
+}
+
+.phone-field input.field-input-invalid:focus {
+  border-color: var(--sem-error);
+  box-shadow: 0 0 0 3px var(--sem-error-bg);
+}
+
+.phone-field input.field-input-valid,
+.phone-field input.field-input-valid:hover {
+  border-color: var(--sem-success);
+}
+
+.field-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.field-feedback svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.field-feedback.field-feedback-error {
+  color: var(--sem-error);
+  background: var(--sem-error-bg);
+  border: 1px solid color-mix(in srgb, var(--sem-error) 28%, transparent);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+}
+
+.field-feedback.field-feedback-valid {
+  color: var(--sem-success);
+  padding: 2px 2px 0;
+}
+
 .status-disponible {
   color: var(--state-disponible);
   background: var(--sem-success-bg);

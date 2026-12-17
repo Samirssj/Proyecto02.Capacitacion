@@ -24,7 +24,7 @@
 2. Completa los campos obligatorios marcados con `*`:
    - **DNI** (8 dígitos numéricos).
    - **Nombres** y **Apellidos**.
-   - **Celular** (7 a 15 dígitos).
+   - **Celular** (formato peruano `9XXXXXXXX`: debe comenzar por `9` y tener exactamente 9 dígitos numéricos).
    - Campos complementarios: **Fecha de nacimiento** (anterior a la fecha actual), **Institución de procedencia** y **Profesión**.
 3. *Consulta asistida de DNI (RF02):* Si el proveedor autorizado (ApiPeruDev) está habilitado, marca la autorización del titular y pulsa el botón **Consultar** junto al campo DNI (8 dígitos) para prellenar tus nombres y apellidos. Si ya habías escrito texto, el sistema solicitará confirmación antes de reemplazarlo y pedirá confirmar los datos antes de guardar. No existe integración directa con RENIEC; cuando el proveedor no esté habilitado o no responda, el registro manual permanece siempre disponible.
 4. Una vez registrada tu ficha, puedes consultar tus datos en cualquier momento y actualizarlos con el botón **Editar mi ficha**.

@@ -266,4 +266,77 @@ class ApiTest {
         }
         request("POST", "login", "{\"email\":\"second@example.org\",\"password\":\"wrong-password\"}", 429);
     }
+
+    @Test
+    void peruvianPhoneValidationAcrossCreateSelfUpdateAndAdminUpdate() throws Exception {
+        var csrfRes = rawRequest("GET", "csrf", "", 200);
+        csrf = csrfRes.body().split("\"")[3];
+
+        String pass = "Segura-" + UUID.randomUUID();
+        request("POST", "register", "{\"name\":\"Carlos\",\"email\":\"celular-test@example.org\",\"password\":\"" + pass + "\"}", 200);
+
+        String basePayload = """
+            {"dni":"00009991","nombres":"Carlos","apellidos":"Mendoza","celular":"%s","institucion":"UNMSM","profesion":"Ingeniero","nacimiento":"1996-08-20"}
+            """;
+
+        List<String> invalidPhones = List.of(
+            "",
+            "   ",
+            "812345678",
+            "123456789",
+            "91234567",
+            "9123456789",
+            "91234abcd",
+            "987-654-321",
+            "+51987654321"
+        );
+
+        // 1. Direct API creation (POST /api/participant) rejects every invalid phone with HTTP 400 and persists nothing
+        for (String invalid : invalidPhones) {
+            String errBody = request("POST", "participant", String.format(basePayload, invalid), 400);
+            if (!invalid.isBlank()) {
+                assertTrue(
+                    errBody.contains("Datos erróneos. El celular debe comenzar por 9 y contener exactamente 9 dígitos."),
+                    "Mensaje inesperado para celular inválido [" + invalid + "]: " + errBody
+                );
+            } else {
+                assertTrue(
+                    errBody.contains("El número de celular es obligatorio"),
+                    "Mensaje inesperado para celular vacío: " + errBody
+                );
+            }
+        }
+        String emptyProfile = request("GET", "participant", "", 200);
+        assertTrue(emptyProfile.contains("\"person\":{}"), "Ningún número inválido debe persistirse: " + emptyProfile);
+
+        // 2. Valid Peruvian mobile number (9 digits starting with 9) succeeds on POST /api/participant
+        request("POST", "participant", String.format(basePayload, "987654321"), 200);
+        String createdProfile = request("GET", "participant", "", 200);
+        assertTrue(createdProfile.contains("\"celular\":\"987654321\""));
+        long participantId = extractFirstId(createdProfile);
+
+        // 3. Self-update (PUT /api/participant) rejects invalid phones with HTTP 400 and keeps previous DB value
+        for (String invalid : invalidPhones) {
+            request("PUT", "participant", String.format(basePayload, invalid), 400);
+        }
+        assertTrue(request("GET", "participant", "", 200).contains("\"celular\":\"987654321\""));
+
+        // Self-update with valid phone succeeds
+        request("PUT", "participant", String.format(basePayload, "912345678"), 200);
+        assertTrue(request("GET", "participant", "", 200).contains("\"celular\":\"912345678\""));
+
+        // 4. Admin update (PUT /api/admin/participants/{id}) rejects invalid phones with HTTP 400 and keeps DB value
+        var account = accounts.findByEmail("celular-test@example.org").orElseThrow();
+        account.role = "ADMIN";
+        accounts.save(account);
+
+        for (String invalid : invalidPhones) {
+            request("PUT", "admin/participants/" + participantId, String.format(basePayload, invalid), 400);
+        }
+        assertTrue(request("GET", "participant", "", 200).contains("\"celular\":\"912345678\""));
+
+        // Admin update with valid phone succeeds
+        request("PUT", "admin/participants/" + participantId, String.format(basePayload, "998877665"), 200);
+        assertTrue(request("GET", "participant", "", 200).contains("\"celular\":\"998877665\""));
+    }
 }

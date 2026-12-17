@@ -22,8 +22,11 @@ public class Institution {
         @NotBlank(message = "Los apellidos son obligatorios")
         @Size(max = 150, message = "Máximo 150 caracteres")
         String apellidos,
-        @NotNull(message = "El celular es obligatorio")
-        @Pattern(regexp = "[0-9]{9,15}", message = "El celular debe tener entre 9 y 15 dígitos")
+        @NotBlank(message = "El número de celular es obligatorio")
+        @Pattern(
+            regexp = "^9[0-9]{8}$",
+            message = "Datos erróneos. El celular debe comenzar por 9 y contener exactamente 9 dígitos."
+        )
         String celular,
         @Size(max = 200, message = "Máximo 200 caracteres")
         String institucion,

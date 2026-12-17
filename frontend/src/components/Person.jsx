@@ -10,6 +10,7 @@ import {
 import { usePlatform } from "../contexts/Platform";
 import { api, message } from "../services/api";
 import { StateIllustration } from "./StateIllustration";
+import { validatePeruvianPhone } from "../utils/phoneValidation";
 
 function maxBirthDate() {
   const d = new Date();
@@ -32,6 +33,8 @@ export function Person({ record = null, after = () => {} }) {
   const [dni, setDni] = useState(person.dni || "");
   const [first, setFirst] = useState(person.nombres || "");
   const [last, setLast] = useState(person.apellidos || "");
+  const [phone, setPhone] = useState(person.celular || "");
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [consent, setConsent] = useState(false);
   const [lookupState, setLookupState] = useState("idle"); // idle | loading | success | error | unavailable
   const [notice, setNotice] = useState("");
@@ -44,6 +47,8 @@ export function Person({ record = null, after = () => {} }) {
     setDni(person.dni || "");
     setFirst(person.nombres || "");
     setLast(person.apellidos || "");
+    setPhone(person.celular || "");
+    setPhoneTouched(false);
     setNotice("");
     setLookupState("idle");
     setLookupFilled(false);
@@ -52,7 +57,21 @@ export function Person({ record = null, after = () => {} }) {
     return () => {
       if (abortRef.current) abortRef.current.abort();
     };
-  }, [person.id, person.dni, person.nombres, person.apellidos, editingSelf]);
+  }, [
+    person.id,
+    person.dni,
+    person.nombres,
+    person.apellidos,
+    person.celular,
+    editingSelf,
+  ]);
+
+  const phoneCheck = validatePeruvianPhone(phone, phoneTouched);
+  const formInvalid =
+    !/^\d{8}$/.test(dni) ||
+    !first.trim() ||
+    !last.trim() ||
+    !phoneCheck.isValid;
 
   const canQueryDni = !record && !person.id;
   const providerEnabled = canQueryDni && Boolean(profile.lookup);
@@ -203,6 +222,11 @@ export function Person({ record = null, after = () => {} }) {
     <form
       onSubmit={async (e) => {
         e.preventDefault();
+        setPhoneTouched(true);
+        const submitPhoneCheck = validatePeruvianPhone(phone, true);
+        if (!submitPhoneCheck.isValid) {
+          return;
+        }
         if (lookupFilled && !confirmedData) {
           setLookupState("error");
           setNotice(
@@ -211,6 +235,7 @@ export function Person({ record = null, after = () => {} }) {
           return;
         }
         const body = Object.fromEntries(new FormData(e.currentTarget));
+        body.celular = phone;
         body.nacimiento ||= null;
         const ok = await run(
           () =>
@@ -356,15 +381,55 @@ export function Person({ record = null, after = () => {} }) {
             onChange={(e) => setLast(e.target.value)}
           />
         </label>
-        <label>
+        <label className="phone-field">
           Celular *
           <input
+            id="participant-phone-input"
             name="celular"
             type="tel"
-            pattern="[0-9]{9,15}"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            placeholder="9XXXXXXXX"
+            pattern="^9[0-9]{8}$"
             required
-            defaultValue={person.celular || ""}
+            value={phone}
+            aria-invalid={phoneCheck.status === "invalid"}
+            aria-describedby={
+              phoneCheck.status !== "idle"
+                ? "participant-phone-feedback"
+                : undefined
+            }
+            className={
+              phoneCheck.status === "invalid"
+                ? "field-input-invalid"
+                : phoneCheck.status === "valid"
+                  ? "field-input-valid"
+                  : undefined
+            }
+            onChange={(e) => setPhone(e.target.value)}
+            onBlur={() => setPhoneTouched(true)}
           />
+          {phoneCheck.status === "invalid" && (
+            <span
+              id="participant-phone-feedback"
+              className="field-feedback field-feedback-error"
+              role="alert"
+            >
+              <AlertCircle size={14} aria-hidden="true" />
+              <span>{phoneCheck.message}</span>
+            </span>
+          )}
+          {phoneCheck.status === "valid" && (
+            <span
+              id="participant-phone-feedback"
+              className="field-feedback field-feedback-valid"
+              role="status"
+              aria-live="polite"
+            >
+              <CheckCircle2 size={14} aria-hidden="true" />
+              <span>Formato válido</span>
+            </span>
+          )}
         </label>
         <label>
           Fecha de nacimiento (opcional)
@@ -410,7 +475,9 @@ export function Person({ record = null, after = () => {} }) {
 
       <button
         className="primary"
-        disabled={busy || waiting || (lookupFilled && !confirmedData)}
+        disabled={
+          busy || waiting || (lookupFilled && !confirmedData) || formInvalid
+        }
       >
         {editingSelf ? "Guardar cambios" : "Guardar ficha"}
       </button>

@@ -48,7 +48,7 @@ La aplicación utiliza **TiDB Cloud Serverless** (`8.0.11-TiDB-v8.5.3-serverless
 | `nombres` | `VARCHAR(100)` | NO | — | Nombres del participante. |
 | `apellidos` | `VARCHAR(150)` | NO | — | Apellidos del participante. |
 | `correo` | `VARCHAR(150)` | NO | — | Correo institucional/personal (heredado de `cap_account.email`). |
-| `celular` | `VARCHAR(15)` | NO | — | Número de contacto (7 a 15 caracteres). |
+| `celular` | `VARCHAR(15)` | NO | — | Número de celular peruano validado por negocio con `^9[0-9]{8}$` (9 dígitos iniciando con 9). |
 | `institucion` | `VARCHAR(200)` | SÍ | — | Institución de procedencia. |
 | `profesion` | `VARCHAR(100)` | SÍ | — | Profesión u ocupación. |
 | `fecha_nacimiento` | `DATE` | SÍ | — | Fecha de nacimiento (validada `< hoy` en backend y frontend). |
